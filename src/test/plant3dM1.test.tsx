@@ -32,7 +32,7 @@ describe('CARBOLITH R2-M1: Left Nav, Lazy 3D Route, Lifecycle & Deep-Linking', (
   beforeEach(() => {
     disposeAllSpy.mockClear();
     window.localStorage.clear();
-    window.history.replaceState({}, '', '/');
+    window.history.replaceState({}, '', '/bosch');
     document.documentElement.lang = 'de';
     document.documentElement.dataset.theme = 'dark';
     document.documentElement.style.cssText = '';
@@ -40,10 +40,10 @@ describe('CARBOLITH R2-M1: Left Nav, Lazy 3D Route, Lifecycle & Deep-Linking', (
 
   afterEach(() => {
     vi.restoreAllMocks();
-    window.history.replaceState({}, '', '/');
+    window.history.replaceState({}, '', '/bosch');
   });
 
-  it('boots at / on plant-explorer without mounting plant3d-view or any canvas element', () => {
+  it('boots at /bosch on plant-explorer without mounting plant3d-view or any canvas element', () => {
     render(<App />);
 
     expect(screen.getByTestId('nav-plant-explorer')).toHaveAttribute('aria-selected', 'true');
@@ -244,6 +244,9 @@ describe('CARBOLITH R2-M1: Left Nav, Lazy 3D Route, Lifecycle & Deep-Linking', (
 
     expect(resolveInitialTab('/', '')).toBe('plant-explorer');
     expect(resolveInitialTab('/unknown', '')).toBe('plant-explorer');
+    expect(resolveInitialTab('/bosch', '')).toBe('plant-explorer');
+    expect(resolveInitialTab('/bosch/3d-simulation', '')).toBe('plant-3d');
+    expect(resolveInitialTab('/bosch/simulator', '')).toBe('simulator');
     expect(resolveInitialTab('/3d-simulation', '')).toBe('plant-3d');
     expect(resolveInitialTab('/3d-simulation/', '')).toBe('plant-3d');
     expect(resolveInitialTab('/plant-3d', '')).toBe('plant-3d');
@@ -254,6 +257,7 @@ describe('CARBOLITH R2-M1: Left Nav, Lazy 3D Route, Lifecycle & Deep-Linking', (
     expect(resolveInitialTab('/', '?tab=nonexistent')).toBe('plant-explorer');
 
     for (const deepUrl of [
+      '/bosch/3d-simulation',
       '/3d-simulation',
       '/plant-3d',
       '/?tab=plant-3d',

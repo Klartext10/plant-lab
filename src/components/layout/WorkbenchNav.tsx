@@ -1,5 +1,13 @@
 import { useRef, type KeyboardEvent } from 'react';
-import { BookOpen, Box, Flame, Scale, SlidersHorizontal, Workflow } from 'lucide-react';
+import {
+  ArrowLeft,
+  BookOpen,
+  Box,
+  Flame,
+  Scale,
+  SlidersHorizontal,
+  Workflow,
+} from 'lucide-react';
 import type { WorkbenchTabId } from '../../domain/types';
 import { formatCurrencyEurPerTCo2, formatInteger } from '../../i18n/formatters';
 import { useSimulation } from '../../state/SimulationContext';
@@ -33,7 +41,7 @@ function TabIcon({ id }: { id: WorkbenchTabId }) {
 }
 
 export function WorkbenchNav() {
-  const { activeTab, setActiveTab, lang, t } = useWorkbench();
+  const { activeTab, setActiveTab, navigateToPortal, lang, t } = useWorkbench();
   const { inputs, output, reactorMode } = useSimulation();
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
@@ -59,6 +67,20 @@ export function WorkbenchNav() {
 
   return (
     <nav className="workbench-nav" aria-label={t.shell.nav.ariaLabel}>
+      <a
+        href="/"
+        data-testid="nav-back-plant-lab"
+        className="workbench-nav__back"
+        aria-label={t.shell.nav.backToPortalAria}
+        onClick={(e) => {
+          e.preventDefault();
+          navigateToPortal();
+        }}
+      >
+        <ArrowLeft size={15} aria-hidden="true" />
+        <span>{t.shell.nav.backToPortal}</span>
+      </a>
+
       <div
         role="tablist"
         aria-label={t.shell.nav.ariaLabel}

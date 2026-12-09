@@ -1,6 +1,6 @@
 import { Canvas } from '@react-three/fiber';
 import { Camera, Eye, Layers } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PLANT_MODULES, buildPlantTopology } from '../domain/plantModel';
 import { evaluateThermoPoint } from '../domain/thermodynamicsEngine';
 import type { PlantModuleId, StreamId, Valve3DId } from '../domain/types';
@@ -46,6 +46,7 @@ export function Plant3DView() {
   const { inputs, output, reactorMode, reactorTempC, setReactorMode, setReactorTempC, updateInput } =
     useSimulation();
   const [webglSupport] = useState(() => detectWebGLSupport());
+  const canvasWrapRef = useRef<HTMLDivElement | null>(null);
 
   const [selectedModuleId, setSelectedModuleId] = useState<PlantModuleId | null>(null);
   const [selectedValveId, setSelectedValveId] = useState<Valve3DId | null>(null);
@@ -215,22 +216,15 @@ export function Plant3DView() {
           </div>
         </div>
 
-        {/* 3D Canvas Stage + Edge Simulation Controls & Non-Obstructive HUD */}
+        {/* 3D Canvas Stage + Edge Simulation Controls & Bounded Floating HUD */}
         <div className="plant3d-stage-layout">
           <div className="plant3d-stage-main">
             <div className="plant3d-stage-box">
-              <Plant3DRegimeHud
-                reactorTempC={reactorTempC}
-                regime={thermoPoint.regime}
-                valves={valves}
-                valveStates={valveStates}
-                selectedValveId={selectedValveId}
-                onSelectValve={handleSelectValve}
-                lang={lang}
-                t={t}
-              />
-
-              <div className="plant3d-canvas-wrap" data-testid="plant3d-canvas-wrap">
+              <div
+                ref={canvasWrapRef}
+                className="plant3d-canvas-wrap"
+                data-testid="plant3d-canvas-wrap"
+              >
                 {webglSupport.supported ? (
                   <Canvas
                     data-testid="plant3d-canvas"
@@ -274,6 +268,18 @@ export function Plant3DView() {
                     </p>
                   </div>
                 )}
+
+                <Plant3DRegimeHud
+                  containerRef={canvasWrapRef}
+                  reactorTempC={reactorTempC}
+                  regime={thermoPoint.regime}
+                  valves={valves}
+                  valveStates={valveStates}
+                  selectedValveId={selectedValveId}
+                  onSelectValve={handleSelectValve}
+                  lang={lang}
+                  t={t}
+                />
               </div>
 
               {hasInspectorSelection && (

@@ -38,9 +38,27 @@ export interface ShellTranslations {
   };
   nav: {
     ariaLabel: string;
+    backToPortal: string;
+    backToPortalAria: string;
     tabs: Record<WorkbenchTabId, { label: string; shortLabel: string; description: string }>;
     summaryTitle: string;
     massBalanceBadge: string;
+  };
+  portal: {
+    htmlTitle: string;
+    brandName: string;
+    brandSubtitle: string;
+    badge: string;
+    heroTitle: string;
+    heroSubtitle: string;
+    sectionHeading: string;
+    statusActive: string;
+    statusPlanned: string;
+    comingSoonNote: string;
+    openExternalLabel: string;
+    statsLabelActive: string;
+    statsLabelPlanned: string;
+    footerNote: string;
   };
   kpi: {
     regionLabel: string;
@@ -459,6 +477,12 @@ export interface Plant3DTranslations {
     streamShortLabels: Record<StreamId, string>;
   };
   hud: {
+    panelTitle: string;
+    dragHandleLabel: string;
+    minimizeLabel: string;
+    expandLabel: string;
+    closeLabel: string;
+    reopenLabel: string;
     regimeLabel: string;
     valvesLabel: string;
     openShort: string;

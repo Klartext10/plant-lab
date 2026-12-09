@@ -13,7 +13,7 @@ import { PLANT_MODULES } from '../domain/plantModel';
 describe('CARBOLITH R2-M2: 3D Layout, Camera Presets, X-Ray & Click Inspection', () => {
   beforeEach(() => {
     window.localStorage.clear();
-    window.history.replaceState({}, '', '/');
+    window.history.replaceState({}, '', '/bosch');
     document.documentElement.lang = 'de';
     document.documentElement.dataset.theme = 'dark';
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
@@ -21,7 +21,7 @@ describe('CARBOLITH R2-M2: 3D Layout, Camera Presets, X-Ray & Click Inspection',
 
   afterEach(() => {
     vi.restoreAllMocks();
-    window.history.replaceState({}, '', '/');
+    window.history.replaceState({}, '', '/bosch');
   });
 
   it('defines all 6 module 3D layouts, bounded camera presets, and dynamic single-stage vs s-Bosch pipe routes', () => {

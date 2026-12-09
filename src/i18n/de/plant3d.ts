@@ -84,6 +84,12 @@ export const plant3dDe: Plant3DTranslations = {
     },
   },
   hud: {
+    panelTitle: 'Status & Ventile',
+    dragHandleLabel: 'Statusfenster verschieben',
+    minimizeLabel: 'Statusfenster verkleinern',
+    expandLabel: 'Statusfenster vergrößern',
+    closeLabel: 'Statusfenster schließen',
+    reopenLabel: 'Status & Ventile',
     regimeLabel: 'Reaktor-Regime',
     valvesLabel: 'Ventile & Armaturen',
     openShort: 'Offen',

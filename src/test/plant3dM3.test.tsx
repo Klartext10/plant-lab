@@ -17,7 +17,7 @@ import { resolvePlant3DThemePalette } from '../components/plant3d/themePalette3d
 describe('CARBOLITH R2-M3: Valves, Flow Scaling, Thermal Zones & Single-Source Coupling', () => {
   beforeEach(() => {
     window.localStorage.clear();
-    window.history.replaceState({}, '', '/');
+    window.history.replaceState({}, '', '/bosch');
     document.documentElement.lang = 'de';
     document.documentElement.dataset.theme = 'dark';
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
@@ -25,7 +25,7 @@ describe('CARBOLITH R2-M3: Valves, Flow Scaling, Thermal Zones & Single-Source C
 
   afterEach(() => {
     vi.restoreAllMocks();
-    window.history.replaceState({}, '', '/');
+    window.history.replaceState({}, '', '/bosch');
   });
 
   it('computes deterministic valve topologies, states, flanges, supports, flow scaling, and thermal visuals', () => {

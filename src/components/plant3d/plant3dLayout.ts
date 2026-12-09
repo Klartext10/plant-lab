@@ -559,3 +559,40 @@ export function resolveReactorThermalVisual(
   };
 }
 
+export interface HudPosition {
+  x: number;
+  y: number;
+}
+
+export interface HudBounds {
+  containerWidth: number;
+  containerHeight: number;
+  panelWidth: number;
+  panelHeight: number;
+  padding?: number;
+}
+
+export const DEFAULT_HUD_POSITION: HudPosition = { x: 10, y: 10 };
+
+export function clampHudPosition(pos: HudPosition, bounds: HudBounds): HudPosition {
+  const pad = bounds.padding ?? 8;
+  const safeX = Number.isFinite(pos.x) ? pos.x : DEFAULT_HUD_POSITION.x;
+  const safeY = Number.isFinite(pos.y) ? pos.y : DEFAULT_HUD_POSITION.y;
+
+  if (bounds.containerWidth <= 0 || bounds.containerHeight <= 0) {
+    return {
+      x: Math.max(pad, Math.round(safeX)),
+      y: Math.max(pad, Math.round(safeY)),
+    };
+  }
+
+  const maxX = Math.max(pad, bounds.containerWidth - Math.max(0, bounds.panelWidth) - pad);
+  const maxY = Math.max(pad, bounds.containerHeight - Math.max(0, bounds.panelHeight) - pad);
+
+  return {
+    x: Math.min(maxX, Math.max(pad, Math.round(safeX))),
+    y: Math.min(maxY, Math.max(pad, Math.round(safeY))),
+  };
+}
+
+

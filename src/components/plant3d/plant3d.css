@@ -78,7 +78,7 @@
   width: 100%;
   min-width: 0;
   min-height: 100%;
-  padding: var(--space-5);
+  padding: 132px var(--space-4) var(--space-4);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -294,7 +294,7 @@
     position: absolute;
     top: var(--space-3);
     right: var(--space-3);
-    z-index: 5;
+    z-index: 7;
     width: min(325px, 41%);
     max-height: calc(100% - 24px);
     overflow-y: auto;
@@ -423,7 +423,7 @@
   justify-content: space-between;
 }
 
-/* M3 Stage Grid, Edge Controls & Compact HUD */
+/* M3 Stage Grid, Edge Controls & Floating Movable HUD */
 .plant3d-stage-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -446,29 +446,151 @@
 }
 
 .plant3d-regime-hud {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 6;
+  width: max-content;
+  max-width: min(350px, calc(100% - 16px));
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: var(--space-2) var(--space-3);
+  padding: 6px 10px 8px;
   border-radius: var(--radius-md);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-strong);
   background: var(--bg-header);
+  box-shadow: var(--shadow-panel);
+  backdrop-filter: blur(8px);
+  pointer-events: auto;
+  will-change: transform;
   min-width: 0;
 }
 
-@media (min-width: 768px) {
-  .plant3d-regime-hud {
-    position: absolute;
-    top: var(--space-3);
-    left: var(--space-3);
-    z-index: 4;
-    max-width: min(440px, 55%);
-    pointer-events: none;
-  }
+.plant3d-regime-hud--minimized {
+  max-width: calc(100% - 16px);
+  padding: 4px 8px;
+  gap: 0;
+}
 
-  .plant3d-valve-chip {
-    pointer-events: auto;
-  }
+.plant3d-hud-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.plant3d-hud-drag-handle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 2px 4px 2px 0;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  min-width: 0;
+  flex: 1;
+}
+
+.plant3d-hud-drag-handle.is-dragging {
+  cursor: grabbing;
+}
+
+.plant3d-hud-grip-icon {
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.plant3d-hud-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.plant3d-hud-mini-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.plant3d-hud-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.plant3d-hud-status-dot.is-bosch {
+  background-color: var(--accent-hydrogen);
+}
+
+.plant3d-hud-status-dot.is-sabatier {
+  background-color: var(--accent-thermal);
+}
+
+.plant3d-hud-status-dot.is-rwgs {
+  background-color: var(--accent-syngas);
+}
+
+.plant3d-hud-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.plant3d-hud-icon-btn {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-2);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.plant3d-hud-icon-btn:hover {
+  background: var(--bg-surface-3);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.plant3d-hud-reopen {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 6;
+  min-height: 34px;
+  padding: 4px 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-header);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: var(--shadow-panel);
+  backdrop-filter: blur(8px);
+  cursor: pointer;
+}
+
+.plant3d-hud-reopen:hover {
+  border-color: var(--accent-primary);
+  background: var(--bg-surface-2);
 }
 
 .plant3d-hud-row {

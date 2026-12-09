@@ -2,7 +2,7 @@ import type { ShellTranslations } from '../types';
 
 export const shellDe: ShellTranslations = {
   meta: {
-    htmlTitle: 'CARBOLITH · Modulare On-Plant-Bosch-CO₂-Konversion (Technisches Referenzkonzept)',
+    htmlTitle: 'Plant Lab · Bosch-Reaktion (CARBOLITH)',
     description:
       'Interaktive Engineering-Workbench für eine modulare On-Plant-CO₂-Abscheidungs- und Bosch-Konversionsanlage zu festem Kohlenstoff.',
   },
@@ -25,6 +25,8 @@ export const shellDe: ShellTranslations = {
   },
   nav: {
     ariaLabel: 'Engineering-Workbench Navigation',
+    backToPortal: 'Plant Lab',
+    backToPortalAria: 'Zurück zur Plant Lab Anlagen-Übersicht',
     tabs: {
       'plant-explorer': {
         label: 'Anlagen-Explorer (P&ID)',
@@ -59,6 +61,24 @@ export const shellDe: ShellTranslations = {
     },
     summaryTitle: 'Aktive Referenzkonfiguration',
     massBalanceBadge: 'Massenerhaltung: Input = Output',
+  },
+  portal: {
+    htmlTitle: 'Plant Lab',
+    brandName: 'Plant Lab',
+    brandSubtitle: 'Interaktive Verfahrensanlagen & DeepTech-Engineering',
+    badge: 'Anlagen-Hub · Referenzplattform',
+    heroTitle: 'Modulare Verfahrensanlagen im interaktiven Engineering-Labor',
+    heroSubtitle:
+      'Wähle eine verfahrenstechnische Prozessanlage aus, um P&ID-Fließbilder, exakte Stoff- und Energiebilanzen, Thermodynamik sowie gekoppelte 3D-Echtzeitsimulationen zu erkunden.',
+    sectionHeading: 'Verfügbare & geplante Anlagen',
+    statusActive: 'Aktiv',
+    statusPlanned: 'In Planung',
+    comingSoonNote: 'Modul wird als nächste Verfahrensanlage ergänzt',
+    openExternalLabel: 'Externe Anlage öffnen',
+    statsLabelActive: 'Aktive Anlagen',
+    statsLabelPlanned: 'In Vorbereitung',
+    footerNote:
+      'Alle Prozessmodelle basieren auf transparenten Stöchiometrie- und Thermodynamik-Referenzwerten ohne erfundene Kundendaten.',
   },
   kpi: {
     regionLabel: 'Live-Anlagenkennzahlen',

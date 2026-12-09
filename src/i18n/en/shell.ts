@@ -2,7 +2,7 @@ import type { ShellTranslations } from '../types';
 
 export const shellEn: ShellTranslations = {
   meta: {
-    htmlTitle: 'CARBOLITH · Modular On-Plant Bosch CO₂-to-Carbon System (Technical Reference Concept)',
+    htmlTitle: 'Plant Lab · Bosch Reaction (CARBOLITH)',
     description:
       'Interactive engineering workbench for a modular on-plant CO₂ capture and Bosch conversion system producing solid carbon.',
   },
@@ -25,6 +25,8 @@ export const shellEn: ShellTranslations = {
   },
   nav: {
     ariaLabel: 'Engineering Workbench Navigation',
+    backToPortal: 'Plant Lab',
+    backToPortalAria: 'Back to Plant Lab plant overview',
     tabs: {
       'plant-explorer': {
         label: 'Plant Explorer (P&ID)',
@@ -59,6 +61,24 @@ export const shellEn: ShellTranslations = {
     },
     summaryTitle: 'Active Reference Configuration',
     massBalanceBadge: 'Mass Conservation: Input = Output',
+  },
+  portal: {
+    htmlTitle: 'Plant Lab',
+    brandName: 'Plant Lab',
+    brandSubtitle: 'Interactive Process Engineering & DeepTech Simulation Hub',
+    badge: 'Plant Hub · Reference Platform',
+    heroTitle: 'Modular Process Plants in an Interactive Engineering Lab',
+    heroSubtitle:
+      'Select a process plant module to explore interactive P&ID flowsheets, exact mass and energy balances, reaction thermodynamics, and coupled real-time 3D plant simulations.',
+    sectionHeading: 'Available & Planned Process Plants',
+    statusActive: 'Active',
+    statusPlanned: 'Planned',
+    comingSoonNote: 'Scheduled as the next process plant module',
+    openExternalLabel: 'Open External Plant',
+    statsLabelActive: 'Active Plants',
+    statsLabelPlanned: 'In Planning',
+    footerNote:
+      'All process models run on transparent stoichiometry and thermodynamics reference data without fabricated client case studies.',
   },
   kpi: {
     regionLabel: 'Live Plant Key Indicators',

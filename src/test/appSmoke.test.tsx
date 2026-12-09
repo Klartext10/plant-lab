@@ -5,7 +5,7 @@ import { App } from '../App';
 describe('CARBOLITH Workbench Integration Smoke Tests', () => {
   beforeEach(() => {
     window.localStorage.clear();
-    window.history.replaceState({}, '', '/');
+    window.history.replaceState({}, '', '/bosch');
     document.documentElement.lang = 'de';
     document.documentElement.dataset.theme = 'dark';
   });

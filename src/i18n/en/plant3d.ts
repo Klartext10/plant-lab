@@ -84,6 +84,12 @@ export const plant3dEn: Plant3DTranslations = {
     },
   },
   hud: {
+    panelTitle: 'Status & Valves',
+    dragHandleLabel: 'Drag status panel',
+    minimizeLabel: 'Minimize status panel',
+    expandLabel: 'Expand status panel',
+    closeLabel: 'Close status panel',
+    reopenLabel: 'Status & Valves',
     regimeLabel: 'Reactor Regime',
     valvesLabel: 'Valves & Fittings',
     openShort: 'Open',

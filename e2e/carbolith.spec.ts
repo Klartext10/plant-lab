@@ -283,7 +283,7 @@ test.describe('CARBOLITH Workbench E2E', () => {
       }
     });
 
-    await page.goto('/');
+    await page.goto('/bosch');
     await expect(page.getByTestId('nav-plant-explorer')).toBeVisible();
   });
 
@@ -883,11 +883,110 @@ test.describe('CARBOLITH Workbench E2E', () => {
     await page.getByTestId('plant3d-inspector-close').click();
     await expect(inspector).toHaveCount(0);
 
-    // 7. Return to Start Page (/) and verify clean unmount of 3D view & canvas
+    // 7. Return to Start Page (/bosch P&ID) and verify clean unmount of 3D view & canvas
     await page.getByTestId('nav-plant-explorer').click();
     await expect(page.getByTestId('plant-pid-svg')).toBeVisible();
     await expect(page.getByTestId('plant3d-view')).toHaveCount(0);
     await expect(page.locator('canvas')).toHaveCount(0);
   });
+
+  test('Tier 6: Plant Lab Portal (/), /bosch SPA reloads, back-link & draggable/minimizable/closable floating 3D HUD', async ({
+    page,
+  }) => {
+    // 1. Open Plant Lab portal root "/" directly
+    await page.goto('/');
+    await expect(page.getByTestId('plant-lab-portal')).toBeVisible();
+    await expect(page).toHaveTitle('Plant Lab');
+    await expect(page.locator('canvas')).toHaveCount(0);
+
+    // Check active Bosch card & planned Linde card
+    await expect(page.getByTestId('portal-status-bosch')).toContainText(/Aktiv|Active/i);
+    await expect(page.getByTestId('portal-status-linde')).toContainText(/In Planung|Planned/i);
+    await expect(page.getByTestId('portal-card-linde-cta')).toBeDisabled();
+
+    // Check zero overflow & clean chemical typography on portal
+    const portalLayout = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    }));
+    expect(portalLayout.scrollWidth).toBeLessThanOrEqual(portalLayout.clientWidth);
+    await assertChemicalTypography(page);
+
+    // 2. Navigate to Bosch workbench via CTA -> verify URL /bosch + survive F5 reload
+    await page.getByTestId('portal-open-bosch').click();
+    await expect(page).toHaveURL(/\/bosch$/);
+    await expect(page.getByTestId('plant-pid-svg')).toBeVisible();
+
+    await page.reload();
+    await expect(page).toHaveURL(/\/bosch$/);
+    await expect(page.getByTestId('plant-pid-svg')).toBeVisible();
+
+    // 3. Open 3D tab -> verify URL /bosch/3d-simulation + survive F5 reload
+    await page.getByTestId('nav-plant-3d').click();
+    await expect(page).toHaveURL(/\/bosch\/3d-simulation$/);
+    await expect(page.locator('canvas').first()).toBeVisible();
+
+    await page.reload();
+    await expect(page).toHaveURL(/\/bosch\/3d-simulation$/);
+    await expect(page.locator('canvas').first()).toBeVisible();
+
+    // 4. Test floating HUD drag & clamping inside 3D viewport container
+    const canvasWrap = page.getByTestId('plant3d-canvas-wrap');
+    await canvasWrap.scrollIntoViewIfNeeded();
+    const wrapBox = await canvasWrap.boundingBox();
+    const hud = page.getByTestId('plant3d-regime-hud');
+    const handle = page.getByTestId('plant3d-hud-drag-handle');
+    await expect(hud).toBeVisible();
+
+    const hudBefore = await hud.boundingBox();
+    const handleBox = await handle.boundingBox();
+    if (wrapBox && hudBefore && handleBox) {
+      const startX = handleBox.x + handleBox.width / 2;
+      const startY = handleBox.y + handleBox.height / 2;
+      await page.mouse.move(startX, startY);
+      await page.mouse.down();
+      await page.mouse.move(startX + 45, startY + 55, { steps: 6 });
+      await page.mouse.up();
+
+      const hudAfter = await hud.boundingBox();
+      expect(hudAfter).not.toBeNull();
+      if (hudAfter) {
+        expect(hudAfter.y).toBeGreaterThan(hudBefore.y);
+        expect(hudAfter.x).toBeGreaterThanOrEqual(wrapBox.x);
+        expect(hudAfter.y).toBeGreaterThanOrEqual(wrapBox.y);
+        expect(hudAfter.x + hudAfter.width).toBeLessThanOrEqual(wrapBox.x + wrapBox.width + 1);
+        expect(hudAfter.y + hudAfter.height).toBeLessThanOrEqual(wrapBox.y + wrapBox.height + 1);
+      }
+    }
+
+    // 5. Minimize & expand HUD
+    const expandedBox = await hud.boundingBox();
+    await page.getByTestId('plant3d-hud-minimize').click();
+    await expect(hud).toHaveAttribute('data-minimized', 'true');
+    const minBox = await hud.boundingBox();
+    if (expandedBox && minBox) {
+      expect(minBox.height).toBeLessThan(expandedBox.height);
+    }
+
+    await page.getByTestId('plant3d-hud-minimize').click();
+    await expect(hud).toHaveAttribute('data-minimized', 'false');
+
+    // 6. Close & reopen HUD
+    await page.getByTestId('plant3d-hud-close').click();
+    await expect(hud).toHaveCount(0);
+    const reopenBtn = page.getByTestId('plant3d-hud-reopen');
+    await expect(reopenBtn).toBeVisible();
+    await reopenBtn.click();
+    await expect(hud).toBeVisible();
+
+    // 7. Return to Plant Lab portal via "← Plant Lab" nav back-link
+    const backLink = page.getByTestId('nav-back-plant-lab');
+    await backLink.scrollIntoViewIfNeeded();
+    await backLink.click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByTestId('plant-lab-portal')).toBeVisible();
+    await expect(page.locator('canvas')).toHaveCount(0);
+  });
 });
+
 

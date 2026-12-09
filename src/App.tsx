@@ -9,13 +9,18 @@ import { Plant3DErrorBoundary } from './components/plant3d/Plant3DErrorBoundary'
 import { BriefingView } from './views/BriefingView';
 import { ComparisonView } from './views/ComparisonView';
 import { PlantExplorerView } from './views/PlantExplorerView';
+import { PlantLabPortalView } from './views/PlantLabPortalView';
 import { SimulatorView } from './views/SimulatorView';
 import { ThermodynamicsView } from './views/ThermodynamicsView';
 
 const Plant3DView = lazy(() => import('./views/Plant3DView'));
 
 function AppShell() {
-  const { activeTab, t } = useWorkbench();
+  const { activeRoute, activeTab, t } = useWorkbench();
+
+  if (activeRoute === 'portal') {
+    return <PlantLabPortalView />;
+  }
 
   const renderView = () => {
     switch (activeTab) {

@@ -11,6 +11,14 @@ import type { Language, ThemeMode, WorkbenchTabId } from '../domain/types';
 import { de } from '../i18n/de';
 import { en } from '../i18n/en';
 import type { TranslationDictionary } from '../i18n/types';
+import {
+  buildBoschTabPath,
+  resolveInitialTab,
+  resolveRouteFromLocation,
+  type AppRouteId,
+} from './routing';
+
+export { resolveInitialTab };
 
 const LANG_STORAGE_KEY = 'carbolith.lang';
 const THEME_STORAGE_KEY = 'carbolith.theme';
@@ -53,34 +61,29 @@ function resolveInitialTheme(): ThemeMode {
   return 'dark';
 }
 
-export function resolveInitialTab(pathname?: string, search?: string): WorkbenchTabId {
-  const rawPath = pathname ?? (typeof window !== 'undefined' ? window.location.pathname : '/');
-  const rawSearch = search ?? (typeof window !== 'undefined' ? window.location.search : '');
+function buildUrlWithPreservedParams(targetPath: string): string {
+  if (typeof window === 'undefined') return targetPath;
+  const params = new URLSearchParams(window.location.search);
+  params.delete('tab');
+  const qs = params.toString();
+  return qs ? `${targetPath}?${qs}` : targetPath;
+}
 
-  const normalizedPath = rawPath.trim().replace(/\/+$/, '').toLowerCase() || '/';
-  const tabParam = new URLSearchParams(rawSearch).get('tab')?.trim().toLowerCase();
-
-  if (tabParam === 'plant-3d' || tabParam === '3d-simulation') {
-    return 'plant-3d';
+function pushAppUrl(targetPath: string): void {
+  if (typeof window === 'undefined') return;
+  const nextUrl = buildUrlWithPreservedParams(targetPath);
+  const currentUrl = `${window.location.pathname}${window.location.search}`;
+  if (currentUrl !== nextUrl) {
+    window.history.pushState({}, '', nextUrl);
   }
-  if (
-    tabParam === 'plant-explorer' ||
-    tabParam === 'simulator' ||
-    tabParam === 'thermodynamics' ||
-    tabParam === 'comparison' ||
-    tabParam === 'briefing'
-  ) {
-    return tabParam;
-  }
-  if (normalizedPath === '/3d-simulation' || normalizedPath === '/plant-3d') {
-    return 'plant-3d';
-  }
-  return 'plant-explorer';
 }
 
 export interface WorkbenchContextValue {
+  activeRoute: AppRouteId;
   activeTab: WorkbenchTabId;
   setActiveTab: (tab: WorkbenchTabId) => void;
+  navigateToPortal: () => void;
+  navigateToBosch: (tab?: WorkbenchTabId) => void;
   lang: Language;
   setLang: (lang: Language) => void;
   theme: ThemeMode;
@@ -92,17 +95,31 @@ export interface WorkbenchContextValue {
 const WorkbenchContext = createContext<WorkbenchContextValue | null>(null);
 
 export function WorkbenchProvider({ children }: { children: ReactNode }) {
-  const [activeTab, setActiveTab] = useState<WorkbenchTabId>(() => resolveInitialTab());
+  const [initialResolved] = useState(() => resolveRouteFromLocation());
+  const [activeRoute, setActiveRoute] = useState<AppRouteId>(initialResolved.route);
+  const [activeTab, setActiveTabState] = useState<WorkbenchTabId>(initialResolved.tab);
   const [lang, setLang] = useState<Language>(() => resolveInitialLang());
   const [theme, setTheme] = useState<ThemeMode>(() => resolveInitialTheme());
 
   const t = lang === 'de' ? de : en;
 
   useEffect(() => {
+    const handlePopState = () => {
+      const resolved = resolveRouteFromLocation();
+      setActiveRoute(resolved.route);
+      setActiveTabState(resolved.tab);
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, []);
+
+  useEffect(() => {
     document.documentElement.lang = lang;
-    document.title = t.shell.meta.htmlTitle;
+    document.title = activeRoute === 'portal' ? t.shell.portal.htmlTitle : t.shell.meta.htmlTitle;
     safeSetStorage(LANG_STORAGE_KEY, lang);
-  }, [lang, t.shell.meta.htmlTitle]);
+  }, [activeRoute, lang, t.shell.meta.htmlTitle, t.shell.portal.htmlTitle]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -110,14 +127,34 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     safeSetStorage(THEME_STORAGE_KEY, theme);
   }, [theme]);
 
+  const setActiveTab = useCallback((tab: WorkbenchTabId) => {
+    setActiveRoute('bosch');
+    setActiveTabState(tab);
+    pushAppUrl(buildBoschTabPath(tab));
+  }, []);
+
+  const navigateToPortal = useCallback(() => {
+    setActiveRoute('portal');
+    pushAppUrl('/');
+  }, []);
+
+  const navigateToBosch = useCallback((tab: WorkbenchTabId = 'plant-explorer') => {
+    setActiveRoute('bosch');
+    setActiveTabState(tab);
+    pushAppUrl(buildBoschTabPath(tab));
+  }, []);
+
   const toggleTheme = useCallback(() => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   }, []);
 
   const value = useMemo<WorkbenchContextValue>(
     () => ({
+      activeRoute,
       activeTab,
       setActiveTab,
+      navigateToPortal,
+      navigateToBosch,
       lang,
       setLang,
       theme,
@@ -125,7 +162,17 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
       toggleTheme,
       t,
     }),
-    [activeTab, lang, theme, toggleTheme, t],
+    [
+      activeRoute,
+      activeTab,
+      setActiveTab,
+      navigateToPortal,
+      navigateToBosch,
+      lang,
+      theme,
+      toggleTheme,
+      t,
+    ],
   );
 
   return <WorkbenchContext.Provider value={value}>{children}</WorkbenchContext.Provider>;
@@ -138,3 +185,4 @@ export function useWorkbench(): WorkbenchContextValue {
   }
   return ctx;
 }
+
