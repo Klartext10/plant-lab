@@ -1,3 +1,5 @@
+import type { LindeCameraPresetId, LindeValve3DId } from '../components/linde3d/linde3dLayout';
+import type { ValveActuatorType, ValveState } from '../domain/types';
 import type {
   LindeComparisonCategoryId,
   LindeComparisonCriterionId,
@@ -311,6 +313,135 @@ export interface LindeTranslations {
     upcomingItems: readonly string[];
     goToPidLabel: string;
     goToSimLabel: string;
+  };
+  plant3d: {
+    title: string;
+    subtitle: string;
+    badge: string;
+    controls: {
+      modeLabel: string;
+      xrayLabel: string;
+      xrayActiveLabel: string;
+      thermographyLabel: string;
+      thermographyActiveLabel: string;
+      qualityLabel: string;
+      qualityHigh: string;
+      qualityEco: string;
+      cameraPresetsLabel: string;
+      modulesBarLabel: string;
+      orbitHint: string;
+      fullscreenEnterLabel: string;
+      fullscreenExitLabel: string;
+      fullscreenControlsTitle: string;
+      fullscreenControlsCloseLabel: string;
+      fullscreenControlsOpenLabel: string;
+      tourStartLabel: string;
+      tourRunningLabel: string;
+    };
+    camera: Record<LindeCameraPresetId, string>;
+    stage: {
+      canvasAriaLabel: string;
+      readyTitle: string;
+      readyBody: string;
+      webglReadyBadge: string;
+      fallbackTitle: string;
+      fallbackBody: string;
+      disposalNote: string;
+    };
+    simulation: {
+      controlsAriaLabel: string;
+      playLabel: string;
+      pauseLabel: string;
+      airLabel: string;
+      pressureLabel: string;
+      precoolLabel: string;
+      layersLabel: string;
+      streamShortLabels: Record<LindeStreamId, string>;
+    };
+    scenarios: {
+      sectionLabel: string;
+      resetToOptimalLabel: string;
+      blowdownBadge: string;
+      blowdownMiniLabel: string;
+      items: Record<
+        LindeOperatingScenarioId,
+        {
+          label: string;
+          meta: string;
+          hudWarning: string;
+        }
+      >;
+    };
+    tour: {
+      ariaLabel: string;
+      stepPrefix: string;
+      prevLabel: string;
+      nextLabel: string;
+      autoPlayOnLabel: string;
+      autoPlayOffLabel: string;
+      exitLabel: string;
+      manualPausedHint: string;
+      stations: Record<
+        LindeModuleId,
+        {
+          title: string;
+          facts: readonly [string, string, string];
+        }
+      >;
+    };
+    thermography: {
+      legendTitle: string;
+      coldLabel: string;
+      midLabel: string;
+      hotLabel: string;
+      compressorReadoutLabel: string;
+      coldboxReadoutLabel: string;
+    };
+    hud: {
+      panelTitle: string;
+      dragHandleLabel: string;
+      minimizeLabel: string;
+      expandLabel: string;
+      closeLabel: string;
+      reopenLabel: string;
+      valvesLabel: string;
+      openShort: string;
+      throttledShort: string;
+      closedShort: string;
+      airLabel: string;
+      jtLabel: string;
+      yieldLabel: string;
+      productsLabel: string;
+      powerLabel: string;
+    };
+    inspector: {
+      selectedBadge: string;
+      closeLabel: string;
+      operatingRangeLabel: string;
+      functionLabel: string;
+      materialsLabel: string;
+      coldboxInsideNote: string;
+    };
+    valves: {
+      sectionTitle: string;
+      statusLabel: string;
+      actuatorLabel: string;
+      streamLabel: string;
+      flowRateLabel: string;
+      states: Record<ValveState, string>;
+      actuators: Record<ValveActuatorType, string>;
+      items: Record<LindeValve3DId, { name: string; role: string }>;
+    };
+    summary: {
+      title: string;
+      modeLabel: string;
+      airThroughputLabel: string;
+      liquidYieldLabel: string;
+      cryoProductsLabel: string;
+      modulesLabel: string;
+      footerLabel: string;
+      footerNote: string;
+    };
   };
   modes: Record<LindeProcessMode, string>;
 }

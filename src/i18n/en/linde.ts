@@ -494,6 +494,245 @@ export const lindeEn: LindeTranslations = {
     goToPidLabel: 'Open 2D P&ID Explorer',
     goToSimLabel: 'Open On-Plant Simulator',
   },
+  plant3d: {
+    title: '3D Linde Plant & Coldbox (Real-Time Simulation)',
+    subtitle:
+      'Interactive 3D plant twin from intake filter to vacuum cryo tanks with X-ray coldbox cutaway, thermography (+120 °C to -196 °C), 6-station tour & fault presets.',
+    badge: '6 Units · Coldbox X-Ray · JT Flow',
+    controls: {
+      modeLabel: 'Process mode',
+      xrayLabel: 'X-Ray Mode',
+      xrayActiveLabel: 'X-Ray Active',
+      thermographyLabel: 'Thermography',
+      thermographyActiveLabel: 'Thermography Active',
+      qualityLabel: 'Graphics quality',
+      qualityHigh: 'High',
+      qualityEco: 'Eco',
+      cameraPresetsLabel: 'Camera Presets',
+      modulesBarLabel: 'Inspect Modules Directly (L-100 to L-600)',
+      orbitHint: 'Drag: Orbit · Scroll: Zoom · Arrow keys: Fly (Shift = Fast, Q/E = Height) · Click: Inspect',
+      fullscreenEnterLabel: 'Fullscreen',
+      fullscreenExitLabel: 'Exit fullscreen (Esc)',
+      fullscreenControlsTitle: 'Linde Controls',
+      fullscreenControlsCloseLabel: 'Hide controls',
+      fullscreenControlsOpenLabel: 'Controls',
+      tourStartLabel: '6-Station Process Tour',
+      tourRunningLabel: 'Process Tour Active',
+    },
+    camera: {
+      overview: 'Plant Overview',
+      compressor: 'Compressor & Mol-Sieve',
+      coldbox: 'Coldbox & JT Valve',
+      cryotanks: 'Cryo Tanks (LOX/LIN)',
+    },
+    stage: {
+      canvasAriaLabel: 'Interactive 3D Linde plant featuring six units, valves, and cryogenic streams',
+      readyTitle: 'Interactive 3D Linde Simulation Active',
+      readyBody:
+        'Adjust high pressure, precooling, and fault presets or click directly on the coldbox, JT valve, and cryo tanks.',
+      webglReadyBadge: 'WebGL renderer active',
+      fallbackTitle: '3D WebGL Viewport in Headless / Fallback Mode',
+      fallbackBody:
+        'All live telemetry, valve states, tour stations, and fault presets remain interactive. WebGL is required to render the 3D scene.',
+      disposalNote: 'All Three.js geometries and InstancedMesh buffers are disposed cleanly on unmount.',
+    },
+    simulation: {
+      controlsAriaLabel: '3D Linde Simulation Controls',
+      playLabel: 'Start flow',
+      pauseLabel: 'Pause flow',
+      airLabel: 'Air Throughput',
+      pressureLabel: 'High Pressure p_HP',
+      precoolLabel: 'Precooling Temp.',
+      layersLabel: 'Stream Layers',
+      streamShortLabels: {
+        ambient_air: 'Intake Air',
+        compressed_air: 'Compressed Air (HP)',
+        purified_air: 'Purified Air (dry)',
+        cold_hp_air: 'Cold HP to JT',
+        cold_return_gas: 'Cold Return Gas',
+        lox_liquid: 'LOX (O₂) / Liquid Air',
+        lin_liquid: 'LIN (N₂)',
+      },
+    },
+    scenarios: {
+      sectionLabel: 'Operating & Fault Presets',
+      resetToOptimalLabel: 'Reset Emergency Blowdown (Optimal)',
+      blowdownBadge: 'EMERGENCY / BLOWDOWN',
+      blowdownMiniLabel: 'BLOWDOWN',
+      items: {
+        optimal: {
+          label: 'Optimal Operation (Double Linde)',
+          meta: '200 bar · -30 °C · LOX/LIN',
+          hudWarning: 'All main valves open — stable cryogenic rectification inside design window.',
+        },
+        'low-pressure': {
+          label: 'Low Pressure / Low Yield',
+          meta: '60 bar · weak JT effect',
+          hudWarning:
+            'Warning (60 bar): Weak Joule-Thomson cooling cuts liquid yield sharply and raises specific compressor work.',
+        },
+        'molsieb-icing': {
+          label: 'Mol-Sieve Breakthrough / Icing',
+          meta: 'H₂O/CO₂ ingress · HX fouled',
+          hudWarning:
+            'Fault (Icing): Residual H₂O & CO₂ freeze inside the counterflow exchanger — high Δp, flow throttled to 35%.',
+        },
+        blowdown: {
+          label: 'Emergency Shutdown / Blowdown',
+          meta: 'Compressor off · Valves shut',
+          hudWarning:
+            'EMERGENCY BLOWDOWN: Compressor tripped, 5 main isolation valves closed (red), relief valve V-502 open to vent.',
+        },
+      },
+    },
+    tour: {
+      ariaLabel: 'Guided 6-Station Linde Process Tour',
+      stepPrefix: 'Station',
+      prevLabel: 'Back',
+      nextLabel: 'Next',
+      autoPlayOnLabel: 'Auto-Play On',
+      autoPlayOffLabel: 'Auto-Play Off',
+      exitLabel: 'Exit tour',
+      manualPausedHint: 'Auto-play paused after manual camera movement.',
+      stations: {
+        'air-intake': {
+          title: 'L-100 · Air Intake & HEPA Particulate Filter',
+          facts: [
+            'Draws ambient dry-air composition: 78.1 vol% N₂, 20.9 vol% O₂, 0.93 vol% Ar.',
+            'Removes dust, soot, and aerosols > 0.3 µm upstream of multi-stage compressor impellers.',
+            'Exact mass basis per 1,000 kg dry air: 755.6 kg N₂ + 231.6 kg O₂ + 12.8 kg Ar.',
+          ],
+        },
+        compressor: {
+          title: 'L-200 · Multi-Stage Compressor & Intercooling',
+          facts: [
+            'Compresses filtered air up to 200 bar (nominal) across intercooled stages.',
+            'Compression heat up to ~+120 °C highlights as the hottest zone in Thermography mode.',
+            'In Double Linde mode, a ~45 bar medium-pressure stage reduces overall compressor shaft work.',
+          ],
+        },
+        molsieb: {
+          title: 'L-300 · Twin Molecular Sieve & Precooler',
+          facts: [
+            'Zeolite 13X beds strip H₂O (< 0.1 ppm) and CO₂ (< 1 ppm) before cold entry.',
+            'Prevents water ice (< 0 °C) and dry ice (-78.5 °C) blockage inside narrow coldbox passages.',
+            'Precooling to -30 °C boosts μ_JT and markedly increases liquid yield per pass.',
+          ],
+        },
+        'heat-exchanger': {
+          title: 'L-400 · Insulated Coldbox (Counterflow HX & Double Column)',
+          facts: [
+            'Perlite-insulated coldbox houses the plate-fin exchanger (PFHE) and double rectification column.',
+            'Cold return gas precools incoming high-pressure air in counterflow down to ~-172 °C.',
+            'X-Ray mode turns the outer casing translucent to expose heat exchanger fins and trays.',
+          ],
+        },
+        'jt-valve': {
+          title: 'L-500 · Joule-Thomson Throttle Valve & Separator',
+          facts: [
+            'Isenthalpic throttling (h = const.) from 200 bar to ~1.2 bar drops temperature to ~-194 °C.',
+            'Below the inversion dome (T_inv ≈ +330 °C), μ_JT > 0 produces real-gas cooling.',
+            'Downstream separator splits condensed liquid from cold returning vapor.',
+          ],
+        },
+        'rectification-tanks': {
+          title: 'L-600 · Rectification & Vacuum Cryo Tanks (LOX / LIN)',
+          facts: [
+            'Double column separates by boiling points: N₂ (-195.8 °C), Ar (-185.8 °C), and O₂ (-183.0 °C).',
+            'Double-wall vacuum tanks store high-purity liquid oxygen (LOX) and liquid nitrogen (LIN).',
+            'In Simple Linde mode, unseparated liquid air is buffered directly in the cryo tank.',
+          ],
+        },
+      },
+    },
+    thermography: {
+      legendTitle: 'Cryo Thermography Scale',
+      coldLabel: '-196 °C (LIN/LOX)',
+      midLabel: '-30 °C (Precool)',
+      hotLabel: '+120 °C (Compressor)',
+      compressorReadoutLabel: 'Compressor',
+      coldboxReadoutLabel: 'Coldbox / Cryo',
+    },
+    hud: {
+      panelTitle: 'Linde Status & Valves',
+      dragHandleLabel: 'Drag HUD',
+      minimizeLabel: 'Minimize HUD',
+      expandLabel: 'Expand HUD',
+      closeLabel: 'Close HUD',
+      reopenLabel: 'Status & Valves',
+      valvesLabel: 'Valves',
+      openShort: 'Open',
+      throttledShort: 'Throttled',
+      closedShort: 'Closed',
+      airLabel: 'Air Feed',
+      jtLabel: 'Pressure & JT-ΔT',
+      yieldLabel: 'Liquid Yield',
+      productsLabel: 'LOX / LIN Output',
+      powerLabel: 'Power Demand',
+    },
+    inspector: {
+      selectedBadge: '3D Inspection',
+      closeLabel: 'Close inspector',
+      operatingRangeLabel: 'Temperature & Pressure Envelope',
+      functionLabel: 'Role in 3D Plant',
+      materialsLabel: 'Equipment & Materials',
+      coldboxInsideNote: 'Coldbox core (translucent in X-Ray mode)',
+    },
+    valves: {
+      sectionTitle: 'Associated Process Valves',
+      statusLabel: 'Valve State',
+      actuatorLabel: 'Actuator / Type',
+      streamLabel: 'Associated Stream',
+      flowRateLabel: 'Current Flow Rate',
+      states: {
+        open: 'Open',
+        throttled: 'Throttled',
+        closed: 'Closed',
+      },
+      actuators: {
+        control: 'Pneumatic cryo/HP control valve',
+        handwheel: 'Manual isolation handwheel',
+        lockhopper: 'Spring-loaded safety blowdown relief valve',
+      },
+      items: {
+        'v-101-intake': {
+          name: 'Intake Air Isolation Damper',
+          role: 'Regulates ambient intake air downstream of L-100; shuts completely on blowdown.',
+        },
+        'v-201-hp': {
+          name: 'HP Compressor Discharge Valve',
+          role: 'Isolates 50–250 bar compressor discharge header downstream of L-200 against backflow.',
+        },
+        'v-301-molsieb': {
+          name: 'Mol-Sieve Switchover Valve',
+          role: 'Routes dry, CO₂-free air into the counterflow HX; throttled during coldbox icing.',
+        },
+        'v-501-jt': {
+          name: 'Joule-Thomson Throttle Valve',
+          role: 'Isenthalpic cryogenic needle valve (h = const.) expanding air 200 → 1 bar.',
+        },
+        'v-502-blowdown': {
+          name: 'Emergency Blowdown Relief Valve',
+          role: 'Closed during normal run; opens immediately on emergency shutdown for safe venting.',
+        },
+        'v-601-cryo': {
+          name: 'Cryo Tank Product Valve (LOX/LIN)',
+          role: 'Controls liquid cryogen rundown into the vacuum-insulated storage tanks.',
+        },
+      },
+    },
+    summary: {
+      title: 'Live Synchronized 3D Linde Telemetry',
+      modeLabel: 'Process mode',
+      airThroughputLabel: 'Air Throughput',
+      liquidYieldLabel: 'Liquid Yield',
+      cryoProductsLabel: 'LOX / LIN Output',
+      modulesLabel: 'Estimated Plant Modules',
+      footerLabel: 'Single Source of Truth',
+      footerNote:
+        'All 3D particle streams, valve positions, thermography values, and KPI readouts derive directly from lindePhysics.ts and LindePlantContext.',
+    },
+  },
   modes: {
     'simple-linde': 'Simple Linde Process',
     'double-linde': 'Double Linde with Rectification',

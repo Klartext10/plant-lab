@@ -199,13 +199,14 @@ describe('Plant Lab Linde Workbench (/linde): URL Sync, P&ID, Simulator, Thermo,
     fireEvent.click(screen.getByTestId('linde-matrix-filter-energy'));
     expect(matrix).toHaveTextContent('Spezifischer Energiebedarf');
 
-    // 5. Lazy 3D placeholder tab
+    // 5. Lazy 3D simulation tab (Phase 2 live view)
     fireEvent.click(screen.getByTestId('nav-plant-3d'));
     expect(window.location.pathname).toBe('/linde/3d-simulation');
-    const placeholder = await screen.findByTestId('linde3d-placeholder', undefined, {
+    const linde3dView = await screen.findByTestId('linde3d-view', undefined, {
       timeout: 5000,
     });
-    expect(placeholder).toHaveTextContent('160 bar');
+    expect(linde3dView).toHaveTextContent('160 bar');
+    expect(screen.getByTestId('linde3d-input-pressure')).toHaveValue('160');
 
     // Verify EN translation & zero ASCII chemistry typos
     fireEvent.click(screen.getByTestId('lang-en'));

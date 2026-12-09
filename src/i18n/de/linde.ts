@@ -494,6 +494,245 @@ export const lindeDe: LindeTranslations = {
     goToPidLabel: 'Zum 2D-P&ID-Explorer',
     goToSimLabel: 'Zum On-Plant-Simulator',
   },
+  plant3d: {
+    title: '3D-Linde-Anlage & Coldbox (Echtzeit-Simulation)',
+    subtitle:
+      'Interaktives 3D-Anlagenmodell vom Ansaugfilter bis zu den Kryotanks mit X-Ray-Coldbox-Einblick, Thermografie (+120 °C bis -196 °C), 6-Stationen-Tour & Störfall-Presets.',
+    badge: '6 Module · Coldbox X-Ray · JT-Strömung',
+    controls: {
+      modeLabel: 'Prozessmodus',
+      xrayLabel: 'X-Ray-Modus',
+      xrayActiveLabel: 'X-Ray aktiv',
+      thermographyLabel: 'Thermografie',
+      thermographyActiveLabel: 'Thermografie aktiv',
+      qualityLabel: 'Grafikqualität',
+      qualityHigh: 'Hoch',
+      qualityEco: 'Sparsam',
+      cameraPresetsLabel: 'Kamera-Ansichten',
+      modulesBarLabel: 'Module direkt inspizieren (L-100 bis L-600)',
+      orbitHint: 'Ziehen: Drehen · Scrollen: Zoom · Pfeiltasten: Fliegen (Shift = Schnell, Q/E = Höhe) · Klick: Inspektor',
+      fullscreenEnterLabel: 'Vollbild',
+      fullscreenExitLabel: 'Vollbild beenden (Esc)',
+      fullscreenControlsTitle: 'Linde-Steuerung',
+      fullscreenControlsCloseLabel: 'Steuerung ausblenden',
+      fullscreenControlsOpenLabel: 'Steuerung',
+      tourStartLabel: '6-Stationen-Prozesstour',
+      tourRunningLabel: 'Prozesstour aktiv',
+    },
+    camera: {
+      overview: 'Gesamtansicht',
+      compressor: 'Verdichter & Molsieb',
+      coldbox: 'Coldbox & JT-Drossel',
+      cryotanks: 'Kryotanks (LOX/LIN)',
+    },
+    stage: {
+      canvasAriaLabel: 'Interaktive 3D-Linde-Anlage mit sechs Modulen, Ventilen und kryogenen Stoffströmen',
+      readyTitle: 'Interaktive 3D-Linde-Simulation aktiv',
+      readyBody:
+        'Steuere Hochdruck, Vorkühlung und Störfall-Presets oder klicke direkt auf Coldbox, Drosselventil und Kryotanks.',
+      webglReadyBadge: 'WebGL-Renderer aktiv',
+      fallbackTitle: '3D-WebGL-Vorschau im Headless-/Fallback-Modus',
+      fallbackBody:
+        'Alle Live-Telemetriedaten, Ventilzustände, Tour-Stationen und Störfall-Presets sind aktiv. Für die 3D-Darstellung wird WebGL benötigt.',
+      disposalNote: 'Alle Three.js-Geometrien und InstancedMesh-Buffer werden beim Tab-Wechsel sauber freigegeben.',
+    },
+    simulation: {
+      controlsAriaLabel: '3D-Linde-Simulationssteuerung',
+      playLabel: 'Strömung starten',
+      pauseLabel: 'Strömung pausieren',
+      airLabel: 'Luftdurchsatz',
+      pressureLabel: 'Hochdruck p_HP',
+      precoolLabel: 'Vorkühltemperatur',
+      layersLabel: 'Stoffstrom-Layer',
+      streamShortLabels: {
+        ambient_air: 'Ansaugluft',
+        compressed_air: 'Druckluft (HP)',
+        purified_air: 'Reinluft (trocken)',
+        cold_hp_air: 'Kalt-HP vor JT',
+        cold_return_gas: 'Kalt-Rückgas',
+        lox_liquid: 'LOX (O₂) / Flüssigluft',
+        lin_liquid: 'LIN (N₂)',
+      },
+    },
+    scenarios: {
+      sectionLabel: 'Betriebs- & Störfall-Presets',
+      resetToOptimalLabel: 'Not-Aus zurücksetzen (Optimalbetrieb)',
+      blowdownBadge: 'NOT-AUS / BLOWDOWN',
+      blowdownMiniLabel: 'BLOWDOWN',
+      items: {
+        optimal: {
+          label: 'Optimalbetrieb (Doppel-Linde)',
+          meta: '200 bar · -30 °C · LOX/LIN',
+          hudWarning: 'Alle Hauptventile offen — stabile Kryo-Rektifikation im grünen Fenster.',
+        },
+        'low-pressure': {
+          label: 'Niederdruck / Geringe Ausbeute',
+          meta: '60 bar · schwacher JT-Effekt',
+          hudWarning:
+            'Warnung (60 bar): Schwacher Joule-Thomson-Effekt senkt die Flüssigausbeute massiv und erhöht die spez. Verdichterarbeit.',
+        },
+        'molsieb-icing': {
+          label: 'Molsieb-Durchbruch / Vereisung',
+          meta: 'H₂O/CO₂-Eintrag · Coldbox blockiert',
+          hudWarning:
+            'Störung (Vereisung): Rest-H₂O & CO₂ blockieren Kanäle im Gegenstrom-WT — hoher Druckverlust, Fluss auf 35 % gedrosselt.',
+        },
+        blowdown: {
+          label: 'Not-Aus / Druckentlastung',
+          meta: 'Verdichter aus · Ventile Zu',
+          hudWarning:
+            'NOT-AUS: Verdichter abgeschaltet, 5 Hauptventile geschlossen (Rot), Abblasventil V-502 zur Druckentlastung geöffnet.',
+        },
+      },
+    },
+    tour: {
+      ariaLabel: 'Geführte 6-Stationen-Linde-Prozesstour',
+      stepPrefix: 'Station',
+      prevLabel: 'Zurück',
+      nextLabel: 'Weiter',
+      autoPlayOnLabel: 'Auto-Play Ein',
+      autoPlayOffLabel: 'Auto-Play Aus',
+      exitLabel: 'Tour beenden',
+      manualPausedHint: 'Auto-Play nach manueller Kamerabewegung pausiert.',
+      stations: {
+        'air-intake': {
+          title: 'L-100 · Luftansaugung & HEPA-Partikelfilter',
+          facts: [
+            'Saugt trockene Basis-Luftzusammensetzung an: 78,1 Vol.-% N₂, 20,9 Vol.-% O₂, 0,93 Vol.-% Ar.',
+            'Entfernt Staub, Ruß und Aerosole > 0,3 µm vor den Laufrädern des Mehrstufen-Verdichters.',
+            'Massenbasis pro 1.000 kg trockener Luft: 755,6 kg N₂ + 231,6 kg O₂ + 12,8 kg Ar.',
+          ],
+        },
+        compressor: {
+          title: 'L-200 · Mehrstufiger Verdichter & Zwischenkühlung',
+          facts: [
+            'Verdichtet Umgebungsluft je nach Modus auf bis zu 200 bar (Standard) mit Zwischenkühlern.',
+            'Kompressionswärme bis ca. +120 °C wird im Thermografie-Modus als heißeste Anlagensektion sichtbar.',
+            'Im Doppel-Linde-Modus entlastet eine ~45 bar Mitteldruck-Stufe die gesamte Antriebsleistung.',
+          ],
+        },
+        molsieb: {
+          title: 'L-300 · Zwillings-Molsieb & Vorkühlung',
+          facts: [
+            'Zeolith-13X-Adsorber entfernen H₂O (< 0,1 ppm) und CO₂ (< 1 ppm) rückstandsfrei.',
+            'Verhindert Eis- (< 0 °C) und Trockeneis-Blockaden (-78,5 °C) in der kalten Coldbox.',
+            'Vorkühlung auf -30 °C erhöht μ_JT und steigert die Verflüssigungsausbeute pro Durchgang.',
+          ],
+        },
+        'heat-exchanger': {
+          title: 'L-400 · Isolierte Coldbox (Gegenstrom-WT & Doppelsäule)',
+          facts: [
+            'Perlit-isolierte Coldbox beherbergt Plattenwärmetauscher (PFHE) und Rektifikations-Doppelsäule.',
+            'Kaltes Rückgas kühlt ankommendes Hochdruckgas im Gegenstrom bis nahe -172 °C vor.',
+            'X-Ray-Modus öffnet die Außenhülle für den freien Blick auf Wärmetauscher und Trennböden.',
+          ],
+        },
+        'jt-valve': {
+          title: 'L-500 · Joule-Thomson-Drosselventil & Abscheider',
+          facts: [
+            'Isenthalpe Drosselung (h = const.) von 200 bar auf ~1,2 bar senkt die Temperatur auf ca. -194 °C.',
+            'Unterhalb der Inversionskurve (T_inv ≈ +330 °C) sorgt μ_JT > 0 für reale Abkühlung.',
+            'Der nachgeschaltete Abscheider trennt Flüssigphase und kaltes Rückgas.',
+          ],
+        },
+        'rectification-tanks': {
+          title: 'L-600 · Rektifikation & Vakuum-Kryotanks (LOX / LIN)',
+          facts: [
+            'Doppelsäule trennt nach Siedepunkten: N₂ (-195,8 °C), Ar (-185,8 °C) und O₂ (-183,0 °C).',
+            'Doppelwand-Vakuumtanks lagern hochreinen Flüssigsauerstoff (LOX) und Flüssigstickstoff (LIN).',
+            'Im Einfach-Linde-Modus wird ungetrennte Flüssigluft im Kryotank gepuffert.',
+          ],
+        },
+      },
+    },
+    thermography: {
+      legendTitle: 'Kryo-Thermografie-Skala',
+      coldLabel: '-196 °C (LIN/LOX)',
+      midLabel: '-30 °C (Vorkühlung)',
+      hotLabel: '+120 °C (Verdichter)',
+      compressorReadoutLabel: 'Verdichter',
+      coldboxReadoutLabel: 'Coldbox / Kryo',
+    },
+    hud: {
+      panelTitle: 'Linde-Status & Ventile',
+      dragHandleLabel: 'HUD verschieben',
+      minimizeLabel: 'HUD minimieren',
+      expandLabel: 'HUD erweitern',
+      closeLabel: 'HUD schließen',
+      reopenLabel: 'Status & Ventile',
+      valvesLabel: 'Ventile',
+      openShort: 'Offen',
+      throttledShort: 'Gedrosselt',
+      closedShort: 'Zu',
+      airLabel: 'Luftdurchsatz',
+      jtLabel: 'Druck & JT-ΔT',
+      yieldLabel: 'Flüssigausbeute',
+      productsLabel: 'LOX / LIN Output',
+      powerLabel: 'Strombedarf',
+    },
+    inspector: {
+      selectedBadge: '3D-Inspektion',
+      closeLabel: 'Inspektor schließen',
+      operatingRangeLabel: 'Temperatur- & Druckfenster',
+      functionLabel: 'Funktion in der 3D-Anlage',
+      materialsLabel: 'Apparate & Werkstoffe',
+      coldboxInsideNote: 'Coldbox-Kern (im X-Ray-Modus transparent)',
+    },
+    valves: {
+      sectionTitle: 'Zugeordnete Prozessventile',
+      statusLabel: 'Ventilzustand',
+      actuatorLabel: 'Antrieb / Bauart',
+      streamLabel: 'Zugehöriger Stoffstrom',
+      flowRateLabel: 'Aktueller Durchfluss',
+      states: {
+        open: 'Offen',
+        throttled: 'Gedrosselt',
+        closed: 'Geschlossen',
+      },
+      actuators: {
+        control: 'Pneumatisches Regelventil (Kryo-/HP-Antrieb)',
+        handwheel: 'Manuelles Absperr-Handrad',
+        lockhopper: 'Federbelastetes Sicherheits-Abblasventil (Blowdown)',
+      },
+      items: {
+        'v-101-intake': {
+          name: 'Rohluft-Ansaugklappe',
+          role: 'Regelt Ansaugmassenstrom hinter Partikelfilter L-100; bei Blowdown vollständig geschlossen.',
+        },
+        'v-201-hp': {
+          name: 'Hochdruck-Verdichterschieber',
+          role: 'Sichert 50–250 bar Hochdruckstrecke nach L-200 gegen Rückströmung ab.',
+        },
+        'v-301-molsieb': {
+          name: 'Molsieb-Umschaltarmatur',
+          role: 'Leitet getrocknete, CO₂-freie Prozessluft in den Gegenstrom-WT; bei Vereisung gedrosselt.',
+        },
+        'v-501-jt': {
+          name: 'Joule-Thomson-Drosselventil',
+          role: 'Isenthalpes Kryo-Nadelventil (h = const.) für die Entspannung 200 → 1 bar.',
+        },
+        'v-502-blowdown': {
+          name: 'Not-Aus-Abblasventil (Blowdown)',
+          role: 'Im Regelbetrieb geschlossen; öffnet bei Not-Aus zur sicheren Hochdruck-Entlastung.',
+        },
+        'v-601-cryo': {
+          name: 'Kryo-Tank-Abfüllventil (LOX/LIN)',
+          role: 'Steuert die Entnahme verflüssigter Kryoprodukte in die vakuumisolierten Lagertanks.',
+        },
+      },
+    },
+    summary: {
+      title: 'Live synchronisierte 3D-Linde-Kennzahlen',
+      modeLabel: 'Prozessmodus',
+      airThroughputLabel: 'Luftdurchsatz',
+      liquidYieldLabel: 'Flüssigausbeute',
+      cryoProductsLabel: 'LOX / LIN Produktion',
+      modulesLabel: 'Geschätzte Anlagenmodule',
+      footerLabel: 'Single Source of Truth',
+      footerNote:
+        'Alle 3D-Ströme, Ventilstellungen, Thermografie-Werte und Bilanzanzeigen stammen direkt aus lindePhysics.ts und LindePlantContext.',
+    },
+  },
   modes: {
     'simple-linde': 'Einfaches Linde-Verfahren',
     'double-linde': 'Doppel-Linde mit Rektifikation',
