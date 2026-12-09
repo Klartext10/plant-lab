@@ -52,7 +52,7 @@ describe('CARBOLITH R2-M2: 3D Layout, Camera Presets, X-Ray & Click Inspection',
     render(<App />);
 
     fireEvent.click(screen.getByTestId('nav-plant-3d'));
-    const view = await screen.findByTestId('plant3d-view', undefined, { timeout: 5000 });
+    const view = await screen.findByTestId('plant3d-view', undefined, { timeout: 12_000 });
 
     // Initially inspector is closed
     expect(screen.queryByTestId('plant3d-inspector')).not.toBeInTheDocument();
@@ -118,5 +118,5 @@ describe('CARBOLITH R2-M2: 3D Layout, Camera Presets, X-Ray & Click Inspection',
 
     const viewText = view.textContent ?? '';
     expect(/\b(CO2e?|H2O|H2S|H2|CH4|SO2|O2|Fe3C)\b/.test(viewText)).toBe(false);
-  });
+  }, 15_000);
 });

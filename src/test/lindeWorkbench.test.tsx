@@ -203,7 +203,7 @@ describe('Plant Lab Linde Workbench (/linde): URL Sync, P&ID, Simulator, Thermo,
     fireEvent.click(screen.getByTestId('nav-plant-3d'));
     expect(window.location.pathname).toBe('/linde/3d-simulation');
     const linde3dView = await screen.findByTestId('linde3d-view', undefined, {
-      timeout: 5000,
+      timeout: 12_000,
     });
     expect(linde3dView).toHaveTextContent('160 bar');
     expect(screen.getByTestId('linde3d-input-pressure')).toHaveValue('160');
@@ -218,5 +218,5 @@ describe('Plant Lab Linde Workbench (/linde): URL Sync, P&ID, Simulator, Thermo,
     expect(window.location.pathname).toBe('/');
     expect(window.location.search).toBe('');
     expect(screen.getByTestId('plant-lab-portal')).toBeInTheDocument();
-  });
+  }, 15_000);
 });

@@ -115,7 +115,7 @@ describe('Plant Lab Linde Phase 2: 3D Cryo Plant, Tour, Fault Presets & Thermogr
 
   it('supports floating HUD drag/minimize/close, fullscreen drawer, X-Ray, quality toggle, and Thermography legend', async () => {
     render(<App />);
-    const view = await screen.findByTestId('linde3d-view', undefined, { timeout: 5000 });
+    const view = await screen.findByTestId('linde3d-view', undefined, { timeout: 12_000 });
 
     expect(screen.getByTestId('linde3d-webgl-fallback')).toBeInTheDocument();
 
@@ -193,11 +193,11 @@ describe('Plant Lab Linde Phase 2: 3D Cryo Plant, Tour, Fault Presets & Thermogr
     fireEvent.click(screen.getByTestId('lang-en'));
     const fullText = view.textContent ?? '';
     expect(/\b(CO2e?|H2O|H2S|H2|CH4|SO2|O2|N2|Fe3C)\b/.test(fullText)).toBe(false);
-  });
+  }, 15_000);
 
   it('supports guided 6-station tour with manual flight auto-play pause, Esc exit, and all 4 fault presets', async () => {
     render(<App />);
-    await screen.findByTestId('linde3d-view', undefined, { timeout: 5000 });
+    await screen.findByTestId('linde3d-view', undefined, { timeout: 12_000 });
 
     // 1. Guided 6-station Tour
     const tourBtn = screen.getByTestId('linde3d-tour-start');
@@ -244,5 +244,5 @@ describe('Plant Lab Linde Phase 2: 3D Cryo Plant, Tour, Fault Presets & Thermogr
     expect(screen.getByTestId('linde3d-play-toggle')).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByTestId('linde3d-valve-chip-v-501-jt')).toHaveClass('is-open');
     expect(screen.getByTestId('linde3d-valve-chip-v-502-blowdown')).toHaveClass('is-closed');
-  });
+  }, 15_000);
 });

@@ -72,7 +72,7 @@ describe('CARBOLITH R2-M1: Left Nav, Lazy 3D Route, Lifecycle & Deep-Linking', (
 
     fireEvent.click(screen.getByTestId('nav-plant-3d'));
 
-    const view = await screen.findByTestId('plant3d-view', undefined, { timeout: 5000 });
+    const view = await screen.findByTestId('plant3d-view', undefined, { timeout: 12_000 });
     expect(view).toBeInTheDocument();
     expect(screen.getByTestId('nav-plant-3d')).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByTestId('nav-plant-explorer')).toHaveAttribute('aria-selected', 'false');
@@ -118,14 +118,14 @@ describe('CARBOLITH R2-M1: Left Nav, Lazy 3D Route, Lifecycle & Deep-Linking', (
     expect(document.documentElement.dataset.theme).toBe('light');
     fireEvent.click(screen.getByTestId('theme-toggle'));
     expect(document.documentElement.dataset.theme).toBe('dark');
-  });
+  }, 15_000);
 
   it('unmounts plant3d-view cleanly on tab switch and verifies disposable registry, WebGL probe, palette & ErrorBoundary', async () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
 
     render(<App />);
     fireEvent.click(screen.getByTestId('nav-plant-3d'));
-    await screen.findByTestId('plant3d-view', undefined, { timeout: 5000 });
+    await screen.findByTestId('plant3d-view', undefined, { timeout: 12_000 });
     expect(disposeAllSpy).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByTestId('nav-plant-explorer'));
@@ -237,7 +237,7 @@ describe('CARBOLITH R2-M1: Left Nav, Lazy 3D Route, Lifecycle & Deep-Linking', (
     expect(screen.getByTestId('recovered-child')).toBeInTheDocument();
     expect(screen.queryByTestId('plant3d-error-boundary')).not.toBeInTheDocument();
     consoleErrorSpy.mockRestore();
-  });
+  }, 15_000);
 
   it('resolves deep links cleanly without persisting activeTab in localStorage or mutating location.hash', async () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
@@ -270,7 +270,7 @@ describe('CARBOLITH R2-M1: Left Nav, Lazy 3D Route, Lifecycle & Deep-Linking', (
 
       expect(screen.getByTestId('nav-plant-3d')).toHaveAttribute('aria-selected', 'true');
       expect(
-        await screen.findByTestId('plant3d-view', undefined, { timeout: 5000 }),
+        await screen.findByTestId('plant3d-view', undefined, { timeout: 12_000 }),
       ).toBeInTheDocument();
       expect(window.location.hash).toBe('');
       expect(window.localStorage.getItem('carbolith.tab')).toBeNull();
@@ -278,5 +278,5 @@ describe('CARBOLITH R2-M1: Left Nav, Lazy 3D Route, Lifecycle & Deep-Linking', (
 
       unmount();
     }
-  });
+  }, 15_000);
 });

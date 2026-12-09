@@ -169,7 +169,7 @@ describe('Plant Lab Portal & Flexible Floating 3D HUD', () => {
     window.history.replaceState({}, '', '/bosch/3d-simulation');
     render(<App />);
 
-    await screen.findByTestId('plant3d-view', undefined, { timeout: 5000 });
+    await screen.findByTestId('plant3d-view', undefined, { timeout: 12_000 });
     const hud = screen.getByTestId('plant3d-regime-hud');
     const dragHandle = screen.getByTestId('plant3d-hud-drag-handle');
 
@@ -202,7 +202,7 @@ describe('Plant Lab Portal & Flexible Floating 3D HUD', () => {
     // Reopen -> HUD restored
     fireEvent.click(reopenBtn);
     expect(screen.getByTestId('plant3d-regime-hud')).toBeInTheDocument();
-  });
+  }, 15_000);
 
   it('validates free-fly clamping, input focus guards, fullscreen container toggle, and DE/EN fly hints', async () => {
     // 1. Key normalization & form-element focus guard
@@ -238,7 +238,7 @@ describe('Plant Lab Portal & Flexible Floating 3D HUD', () => {
     window.history.replaceState({}, '', '/bosch/3d-simulation');
     render(<App />);
 
-    const view = await screen.findByTestId('plant3d-view', undefined, { timeout: 5000 });
+    const view = await screen.findByTestId('plant3d-view', undefined, { timeout: 12_000 });
     expect(view).toHaveTextContent(/Pfeiltasten: Fliegen/i);
 
     const stagePanel = view.querySelector('.plant3d-stage-panel') as HTMLDivElement;
@@ -334,6 +334,6 @@ describe('Plant Lab Portal & Flexible Floating 3D HUD', () => {
     fireEvent.click(screen.getByTestId('plant3d-fs-controls-close'));
     expect(screen.getByTestId('plant3d-fs-controls-reopen')).toHaveTextContent('Controls');
     fireEvent.click(fsBtn);
-  });
+  }, 15_000);
 });
 

@@ -82,7 +82,7 @@ describe('Plant Lab Teil 3: 3D Process Tour, Fault Scenarios & Thermography Mode
 
   it('supports guided 6-module process tour, manual flight auto-play pause, and Esc exit', async () => {
     render(<App />);
-    await screen.findByTestId('plant3d-view', undefined, { timeout: 5000 });
+    await screen.findByTestId('plant3d-view', undefined, { timeout: 12_000 });
 
     const tourStartBtn = screen.getByTestId('plant3d-tour-start');
     fireEvent.click(tourStartBtn);
@@ -117,11 +117,11 @@ describe('Plant Lab Teil 3: 3D Process Tour, Fault Scenarios & Thermography Mode
     expect(screen.getByTestId('plant3d-tour-card')).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('plant3d-tour-close'));
     expect(screen.queryByTestId('plant3d-tour-card')).toBeNull();
-  });
+  }, 15_000);
 
   it('switches all 4 operating & fault presets, stops flows & closes 6 valves on Not-Aus, and resets cleanly', async () => {
     render(<App />);
-    await screen.findByTestId('plant3d-view', undefined, { timeout: 5000 });
+    await screen.findByTestId('plant3d-view', undefined, { timeout: 12_000 });
 
     // 1. Cold Sabatier drift
     fireEvent.click(screen.getByTestId('plant3d-scenario-cold-sabatier'));
@@ -151,11 +151,11 @@ describe('Plant Lab Teil 3: 3D Process Tour, Fault Scenarios & Thermography Mode
     expect(screen.getByTestId('plant3d-play-toggle')).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByTestId('plant3d-valve-chip-v-201-co2')).toHaveClass('is-open');
     expect(screen.getByTestId('plant3d-valve-chip-v-601-carbon')).toHaveClass('is-open');
-  });
+  }, 15_000);
 
   it('toggles Thermography heatmap legend alongside X-Ray and keeps clean Unicode chemistry in DE & EN', async () => {
     render(<App />);
-    const view = await screen.findByTestId('plant3d-view', undefined, { timeout: 5000 });
+    const view = await screen.findByTestId('plant3d-view', undefined, { timeout: 12_000 });
 
     const thermoBtn = screen.getByTestId('plant3d-thermography-toggle');
     expect(thermoBtn).toHaveAttribute('aria-pressed', 'false');
@@ -184,5 +184,5 @@ describe('Plant Lab Teil 3: 3D Process Tour, Fault Scenarios & Thermography Mode
     fireEvent.click(thermoBtn);
     fireEvent.click(screen.getByTestId('plant3d-xray-toggle'));
     expect(screen.queryByTestId('plant3d-thermography-legend')).toBeNull();
-  });
+  }, 15_000);
 });

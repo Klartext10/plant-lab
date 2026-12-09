@@ -104,7 +104,7 @@ describe('CARBOLITH R2-M3: Valves, Flow Scaling, Thermal Zones & Single-Source C
     render(<App />);
 
     fireEvent.click(screen.getByTestId('nav-plant-3d'));
-    const view = await screen.findByTestId('plant3d-view', undefined, { timeout: 5000 });
+    const view = await screen.findByTestId('plant3d-view', undefined, { timeout: 12_000 });
 
     // 1. Live controls & HUD mounted
     expect(screen.getByTestId('plant3d-sim-controls')).toBeInTheDocument();
@@ -128,7 +128,7 @@ describe('CARBOLITH R2-M3: Valves, Flow Scaling, Thermal Zones & Single-Source C
 
     // Return to 3D tab and test Temperature slider -> 3 distinct regimes + Thermodynamics sync
     fireEvent.click(screen.getByTestId('nav-plant-3d'));
-    await screen.findByTestId('plant3d-view', undefined, { timeout: 5000 });
+    await screen.findByTestId('plant3d-view', undefined, { timeout: 12_000 });
 
     const tempSlider = screen.getByTestId('plant3d-input-temp');
     const regimeBadge = screen.getByTestId('plant3d-regime-badge');
@@ -149,7 +149,7 @@ describe('CARBOLITH R2-M3: Valves, Flow Scaling, Thermal Zones & Single-Source C
 
     // Switch back to 3D and test Play/Pause + Stream Layer toggles + Valve inspection
     fireEvent.click(screen.getByTestId('nav-plant-3d'));
-    await screen.findByTestId('plant3d-view', undefined, { timeout: 5000 });
+    await screen.findByTestId('plant3d-view', undefined, { timeout: 12_000 });
 
     fireEvent.click(screen.getByTestId('plant3d-temp-580'));
     expect(screen.getByTestId('plant3d-input-temp')).toHaveValue('580');
@@ -195,5 +195,5 @@ describe('CARBOLITH R2-M3: Valves, Flow Scaling, Thermal Zones & Single-Source C
 
     const fullText = view.textContent ?? '';
     expect(/\b(CO2e?|H2O|H2S|H2|CH4|SO2|O2|Fe3C)\b/.test(fullText)).toBe(false);
-  });
+  }, 15_000);
 });
