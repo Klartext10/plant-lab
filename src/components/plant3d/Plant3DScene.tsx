@@ -11,8 +11,10 @@ import { Plant3DModules } from './Plant3DModules';
 import { Plant3DStreams } from './Plant3DStreams';
 import { Plant3DValves } from './Plant3DValves';
 import {
+  GRAPHICS_QUALITY_PRESETS,
   resolveReactorThermalVisual,
   type CameraPresetId,
+  type GraphicsQuality,
   type ValveRuntimeStatus,
 } from './plant3dLayout';
 import type { Plant3DThemePalette } from './themePalette3d';
@@ -32,6 +34,7 @@ export interface Plant3DSceneProps {
   cameraPreset: CameraPresetId;
   cameraTrigger: number;
   isXRay: boolean;
+  graphicsQuality: GraphicsQuality;
   palette: Plant3DThemePalette;
 }
 
@@ -50,12 +53,14 @@ export function Plant3DScene({
   cameraPreset,
   cameraTrigger,
   isXRay,
+  graphicsQuality,
   palette,
 }: Plant3DSceneProps) {
   const thermal = useMemo(
     () => resolveReactorThermalVisual(reactorTempC, regime, palette),
     [reactorTempC, regime, palette],
   );
+  const qualityPreset = GRAPHICS_QUALITY_PRESETS[graphicsQuality];
 
   return (
     <>
@@ -65,7 +70,9 @@ export function Plant3DScene({
       <ambientLight intensity={0.62} />
       <hemisphereLight args={[palette.textPrimary, palette.bgSurface2, 0.65]} />
       <directionalLight position={[10, 14, 9]} intensity={1.35} color={palette.textPrimary} />
-      <directionalLight position={[-8, 6, -7]} intensity={0.45} color={palette.accentPrimary} />
+      {qualityPreset.enableSecondaryLights && (
+        <directionalLight position={[-8, 6, -7]} intensity={0.45} color={palette.accentPrimary} />
+      )}
       <pointLight
         position={[2.1, 4.2, -2.1]}
         intensity={thermal.lightIntensity}
@@ -73,7 +80,7 @@ export function Plant3DScene({
       />
 
       {/* Industrial Plant Concrete / Steel Pad & Grid */}
-      <mesh position={[0.2, -0.05, 0.1]} receiveShadow>
+      <mesh position={[0.2, -0.05, 0.1]} receiveShadow={qualityPreset.enableShadows}>
         <boxGeometry args={[15.8, 0.1, 9.8]} />
         <meshStandardMaterial color={palette.bgSurface1} metalness={0.2} roughness={0.85} />
       </mesh>
@@ -109,6 +116,7 @@ export function Plant3DScene({
         annualCo2Tonnes={annualCo2Tonnes}
         isPlaying={isPlaying}
         activeLayers={activeLayers}
+        particleDensityScale={qualityPreset.particleDensityScale}
         palette={palette}
       />
     </>

@@ -1,13 +1,6 @@
 import { Canvas } from '@react-three/fiber';
-import {
-  Camera,
-  Eye,
-  Layers,
-  Maximize2,
-  Minimize2,
-  SlidersHorizontal,
-} from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Camera, Eye, Layers } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { PLANT_MODULES, buildPlantTopology } from '../domain/plantModel';
 import { evaluateThermoPoint } from '../domain/thermodynamicsEngine';
 import type { PlantModuleId, StreamId, Valve3DId } from '../domain/types';
@@ -16,6 +9,8 @@ import { useSimulation } from '../state/SimulationContext';
 import { useWorkbench } from '../state/WorkbenchContext';
 import { ChemText } from '../components/common/ChemText';
 import { MetricCard } from '../components/common/MetricCard';
+import { FullscreenViewportStage } from '../components/shared/FullscreenViewportStage';
+import { GlassSideDrawer } from '../components/shared/GlassSideDrawer';
 import { Plant3DControls } from '../components/plant3d/Plant3DControls';
 import { Plant3DBalanceHud, Plant3DRegimeHud } from '../components/plant3d/Plant3DHud';
 import { Plant3DInspector } from '../components/plant3d/Plant3DInspector';
@@ -23,15 +18,18 @@ import { Plant3DScene } from '../components/plant3d/Plant3DScene';
 import {
   CAMERA_PRESETS,
   DEFAULT_ACTIVE_LAYERS,
+  GRAPHICS_QUALITY_PRESETS,
   buildValves3D,
   resolveValveStates,
   type CameraPresetId,
+  type GraphicsQuality,
 } from '../components/plant3d/plant3dLayout';
 import { resolvePlant3DThemePalette } from '../components/plant3d/themePalette3d';
 import {
   createPlant3DDisposableRegistry,
   detectWebGLSupport,
 } from '../components/plant3d/webglLifecycle';
+import '../components/shared/sharedViewport3d.css';
 import '../components/plant3d/plant3d.css';
 
 const CAMERA_PRESET_ORDER: readonly CameraPresetId[] = [
@@ -40,15 +38,6 @@ const CAMERA_PRESET_ORDER: readonly CameraPresetId[] = [
   'electrolysis',
   'carbon',
 ];
-
-type FullscreenHostElement = HTMLDivElement & {
-  webkitRequestFullscreen?: () => Promise<void> | void;
-};
-
-type FullscreenDocument = Document & {
-  webkitFullscreenElement?: Element | null;
-  webkitExitFullscreen?: () => Promise<void> | void;
-};
 
 function prefersReducedMotionInitial(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
@@ -62,13 +51,13 @@ export function Plant3DView() {
   const { inputs, output, reactorMode, reactorTempC, setReactorMode, setReactorTempC, updateInput } =
     useSimulation();
   const [webglSupport] = useState(() => detectWebGLSupport());
-  const canvasWrapRef = useRef<HTMLDivElement | null>(null);
 
   const [selectedModuleId, setSelectedModuleId] = useState<PlantModuleId | null>(null);
   const [selectedValveId, setSelectedValveId] = useState<Valve3DId | null>(null);
   const [cameraPreset, setCameraPreset] = useState<CameraPresetId>('overview');
   const [cameraTrigger, setCameraTrigger] = useState(0);
   const [isXRay, setIsXRay] = useState(false);
+  const [graphicsQuality, setGraphicsQuality] = useState<GraphicsQuality>('high');
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isFsControlsOpen, setIsFsControlsOpen] = useState(true);
   const [isPlaying, setIsPlaying] = useState(() => !prefersReducedMotionInitial());
@@ -77,6 +66,7 @@ export function Plant3DView() {
   }));
 
   const palette = useMemo(() => resolvePlant3DThemePalette(theme), [theme]);
+  const qualityPreset = GRAPHICS_QUALITY_PRESETS[graphicsQuality];
   const thermoPoint = useMemo(() => evaluateThermoPoint(reactorTempC, 1), [reactorTempC]);
   const topology = useMemo(() => buildPlantTopology(inputs, output), [inputs, output]);
   const valves = useMemo(() => buildValves3D(reactorMode), [reactorMode]);
@@ -101,70 +91,10 @@ export function Plant3DView() {
     };
   }, []);
 
-  useEffect(() => {
-    if (typeof document === 'undefined') return;
-    let resizeTimeout: ReturnType<typeof setTimeout> | null = null;
-
-    const handleFullscreenChange = () => {
-      const doc = document as FullscreenDocument;
-      const fsElement = doc.fullscreenElement ?? doc.webkitFullscreenElement ?? null;
-      const active = canvasWrapRef.current !== null && fsElement === canvasWrapRef.current;
-      setIsFullscreen(active);
-
-      if (active) {
-        setIsFsControlsOpen(true);
-        canvasWrapRef.current?.focus({ preventScroll: true });
-      }
-
-      if (typeof window !== 'undefined') {
-        if (typeof window.requestAnimationFrame === 'function') {
-          window.requestAnimationFrame(() => {
-            window.dispatchEvent(new Event('resize'));
-          });
-        }
-        if (resizeTimeout !== null) {
-          clearTimeout(resizeTimeout);
-        }
-        resizeTimeout = setTimeout(() => {
-          window.dispatchEvent(new Event('resize'));
-        }, 120);
-      }
-    };
-
-    document.addEventListener('fullscreenchange', handleFullscreenChange);
-    document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
-    return () => {
-      if (resizeTimeout !== null) {
-        clearTimeout(resizeTimeout);
-      }
-      document.removeEventListener('fullscreenchange', handleFullscreenChange);
-      document.removeEventListener('webkitfullscreenchange', handleFullscreenChange);
-    };
-  }, []);
-
-  const handleToggleFullscreen = useCallback(() => {
-    if (typeof document === 'undefined') return;
-    const doc = document as FullscreenDocument;
-    const host = canvasWrapRef.current as FullscreenHostElement | null;
-    if (!host) return;
-
-    const fsElement = doc.fullscreenElement ?? doc.webkitFullscreenElement ?? null;
-    try {
-      if (fsElement) {
-        if (typeof doc.exitFullscreen === 'function') {
-          void Promise.resolve(doc.exitFullscreen()).catch(() => {});
-        } else if (typeof doc.webkitExitFullscreen === 'function') {
-          void Promise.resolve(doc.webkitExitFullscreen()).catch(() => {});
-        }
-        return;
-      }
-      if (typeof host.requestFullscreen === 'function') {
-        void Promise.resolve(host.requestFullscreen()).catch(() => {});
-      } else if (typeof host.webkitRequestFullscreen === 'function') {
-        void Promise.resolve(host.webkitRequestFullscreen()).catch(() => {});
-      }
-    } catch {
-      // Ignore fullscreen denial errors
+  const handleFullscreenChange = useCallback((active: boolean) => {
+    setIsFullscreen(active);
+    if (active) {
+      setIsFsControlsOpen(true);
     }
   }, []);
 
@@ -272,6 +202,34 @@ export function Plant3DView() {
                 {isXRay ? <Layers size={15} aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />}
                 <span>{isXRay ? copy.controls.xrayActiveLabel : copy.controls.xrayLabel}</span>
               </button>
+
+              <div className="plant3d-control-group">
+                <span className="plant3d-control-label">{copy.controls.qualityLabel}:</span>
+                <div
+                  className="segmented-group"
+                  role="group"
+                  aria-label={copy.controls.qualityLabel}
+                >
+                  <button
+                    type="button"
+                    data-testid="plant3d-quality-high"
+                    className="segmented-btn"
+                    aria-pressed={graphicsQuality === 'high'}
+                    onClick={() => setGraphicsQuality('high')}
+                  >
+                    {copy.controls.qualityHigh}
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="plant3d-quality-eco"
+                    className="segmented-btn"
+                    aria-pressed={graphicsQuality === 'eco'}
+                    onClick={() => setGraphicsQuality('eco')}
+                  >
+                    {copy.controls.qualityEco}
+                  </button>
+                </div>
+              </div>
             </div>
 
             <div className="plant3d-controls-row">
@@ -307,160 +265,143 @@ export function Plant3DView() {
         <div className="plant3d-stage-layout">
           <div className="plant3d-stage-main">
             <div className="plant3d-stage-box">
-              <div
-                ref={canvasWrapRef}
-                tabIndex={-1}
-                className={`plant3d-canvas-wrap ${isFullscreen ? 'plant3d-canvas-wrap--fullscreen' : ''}`}
-                data-testid="plant3d-canvas-wrap"
+              <FullscreenViewportStage
+                className="plant3d-canvas-wrap"
+                fullscreenClassName="plant3d-canvas-wrap--fullscreen"
+                stageTestId="plant3d-canvas-wrap"
+                toggleTestId="plant3d-fullscreen-toggle"
+                enterLabel={copy.controls.fullscreenEnterLabel}
+                exitLabel={copy.controls.fullscreenExitLabel}
+                onFullscreenChange={handleFullscreenChange}
               >
-                {webglSupport.supported ? (
-                  <Canvas
-                    data-testid="plant3d-canvas"
-                    className="plant3d-canvas"
-                    aria-label={copy.stage.canvasAriaLabel}
-                    dpr={[1, 2]}
-                    camera={{ position: [...CAMERA_PRESETS.overview.position], fov: 45 }}
-                  >
-                    <Plant3DScene
-                      reactorMode={reactorMode}
-                      reactorTempC={reactorTempC}
-                      regime={thermoPoint.regime}
-                      annualCo2Tonnes={inputs.annualCo2Tonnes}
-                      isPlaying={isPlaying}
-                      activeLayers={activeLayers}
-                      valveStates={valveStates}
-                      selectedModuleId={selectedModuleId}
-                      selectedValveId={selectedValveId}
-                      onSelectModule={handleSelectModule}
-                      onSelectValve={handleSelectValve}
-                      cameraPreset={cameraPreset}
-                      cameraTrigger={cameraTrigger}
-                      isXRay={isXRay}
-                      palette={palette}
-                    />
-                  </Canvas>
-                ) : (
-                  <div
-                    className="plant3d-fallback plant3d-webgl-fallback"
-                    data-testid="plant3d-webgl-fallback"
-                    role="status"
-                  >
-                    <h2 className="plant3d-fallback__title">
-                      <ChemText text={copy.stage.fallbackTitle} />
-                    </h2>
-                    <p className="plant3d-fallback__body">
-                      <ChemText text={copy.stage.fallbackBody} />
-                    </p>
-                    <p className="plant3d-fallback__note">
-                      <ChemText text={copy.stage.disposalNote} />
-                    </p>
-                  </div>
-                )}
-
-                <Plant3DRegimeHud
-                  containerRef={canvasWrapRef}
-                  reactorTempC={reactorTempC}
-                  regime={thermoPoint.regime}
-                  valves={valves}
-                  valveStates={valveStates}
-                  selectedValveId={selectedValveId}
-                  onSelectValve={handleSelectValve}
-                  lang={lang}
-                  t={t}
-                />
-
-                <button
-                  type="button"
-                  className="plant3d-fullscreen-btn"
-                  data-testid="plant3d-fullscreen-toggle"
-                  aria-pressed={isFullscreen}
-                  aria-label={
-                    isFullscreen
-                      ? copy.controls.fullscreenExitLabel
-                      : copy.controls.fullscreenEnterLabel
-                  }
-                  title={
-                    isFullscreen
-                      ? copy.controls.fullscreenExitLabel
-                      : copy.controls.fullscreenEnterLabel
-                  }
-                  onPointerDown={(e) => e.stopPropagation()}
-                  onWheel={(e) => e.stopPropagation()}
-                  onClick={handleToggleFullscreen}
-                >
-                  {isFullscreen ? (
-                    <Minimize2 size={15} aria-hidden="true" />
-                  ) : (
-                    <Maximize2 size={15} aria-hidden="true" />
-                  )}
-                </button>
-
-                {/* Immersive Fullscreen Overlays inside the borderless 100vw x 100vh game stage */}
-                {isFullscreen && (
+                {({ isFullscreen: fsActive, containerRef }) => (
                   <>
-                    {isFsControlsOpen ? (
-                      <Plant3DControls
-                        isFullscreenOverlay
-                        onCloseDrawer={() => setIsFsControlsOpen(false)}
-                        reactorMode={reactorMode}
-                        onReactorModeChange={setReactorMode}
-                        isXRay={isXRay}
-                        onToggleXRay={() => setIsXRay((prev) => !prev)}
-                        cameraPreset={cameraPreset}
-                        onSelectCameraPreset={handleSelectCameraPreset}
-                        annualCo2Tonnes={inputs.annualCo2Tonnes}
-                        co2MassFlowKgPerHr={co2MassFlowKgPerHr}
-                        onCo2Change={handleCo2Change}
-                        reactorTempC={reactorTempC}
-                        onTempChange={setReactorTempC}
-                        isPlaying={isPlaying}
-                        onTogglePlay={() => setIsPlaying((prev) => !prev)}
-                        activeLayers={activeLayers}
-                        onToggleLayer={handleToggleLayer}
-                        lang={lang}
-                        t={t}
-                      />
-                    ) : (
-                      <button
-                        type="button"
-                        className="plant3d-fs-controls-reopen"
-                        data-testid="plant3d-fs-controls-reopen"
-                        aria-label={copy.controls.fullscreenControlsOpenLabel}
-                        onPointerDown={(e) => e.stopPropagation()}
-                        onWheel={(e) => e.stopPropagation()}
-                        onClick={() => setIsFsControlsOpen(true)}
+                    {webglSupport.supported ? (
+                      <Canvas
+                        data-testid="plant3d-canvas"
+                        className="plant3d-canvas"
+                        aria-label={copy.stage.canvasAriaLabel}
+                        dpr={qualityPreset.dpr}
+                        shadows={qualityPreset.enableShadows}
+                        camera={{ position: [...CAMERA_PRESETS.overview.position], fov: 45 }}
                       >
-                        <SlidersHorizontal size={14} aria-hidden="true" />
-                        <span>{copy.controls.fullscreenControlsOpenLabel}</span>
-                      </button>
-                    )}
-
-                    {hasInspectorSelection && (
-                      <div
-                        className="plant3d-fs-inspector-wrap"
-                        onPointerDown={(e) => e.stopPropagation()}
-                        onPointerMove={(e) => e.stopPropagation()}
-                        onWheel={(e) => e.stopPropagation()}
-                        onTouchStart={(e) => e.stopPropagation()}
-                      >
-                        <Plant3DInspector
+                        <Plant3DScene
+                          reactorMode={reactorMode}
+                          reactorTempC={reactorTempC}
+                          regime={thermoPoint.regime}
+                          annualCo2Tonnes={inputs.annualCo2Tonnes}
+                          isPlaying={isPlaying}
+                          activeLayers={activeLayers}
+                          valveStates={valveStates}
                           selectedModuleId={selectedModuleId}
                           selectedValveId={selectedValveId}
-                          valves={valves}
-                          valveStates={valveStates}
-                          topology={topology}
-                          reactorMode={reactorMode}
                           onSelectModule={handleSelectModule}
                           onSelectValve={handleSelectValve}
-                          onClose={handleCloseInspector}
-                          lang={lang}
-                          t={t}
+                          cameraPreset={cameraPreset}
+                          cameraTrigger={cameraTrigger}
+                          isXRay={isXRay}
+                          graphicsQuality={graphicsQuality}
+                          palette={palette}
                         />
+                      </Canvas>
+                    ) : (
+                      <div
+                        className="plant3d-fallback plant3d-webgl-fallback"
+                        data-testid="plant3d-webgl-fallback"
+                        role="status"
+                      >
+                        <h2 className="plant3d-fallback__title">
+                          <ChemText text={copy.stage.fallbackTitle} />
+                        </h2>
+                        <p className="plant3d-fallback__body">
+                          <ChemText text={copy.stage.fallbackBody} />
+                        </p>
+                        <p className="plant3d-fallback__note">
+                          <ChemText text={copy.stage.disposalNote} />
+                        </p>
                       </div>
+                    )}
+
+                    <Plant3DRegimeHud
+                      containerRef={containerRef}
+                      reactorTempC={reactorTempC}
+                      regime={thermoPoint.regime}
+                      valves={valves}
+                      valveStates={valveStates}
+                      selectedValveId={selectedValveId}
+                      onSelectValve={handleSelectValve}
+                      lang={lang}
+                      t={t}
+                    />
+
+                    {/* Immersive Fullscreen Overlays inside the borderless 100vw x 100vh game stage */}
+                    {fsActive && (
+                      <>
+                        <GlassSideDrawer
+                          isOpen={isFsControlsOpen}
+                          onOpen={() => setIsFsControlsOpen(true)}
+                          onClose={() => setIsFsControlsOpen(false)}
+                          title={copy.controls.fullscreenControlsTitle}
+                          ariaLabel={copy.simulation.controlsAriaLabel}
+                          closeLabel={copy.controls.fullscreenControlsCloseLabel}
+                          openLabel={copy.controls.fullscreenControlsOpenLabel}
+                          className="plant3d-sim-controls--fullscreen"
+                          drawerTestId="plant3d-sim-controls"
+                          closeTestId="plant3d-fs-controls-close"
+                          reopenTestId="plant3d-fs-controls-reopen"
+                        >
+                          <Plant3DControls
+                            isFullscreenOverlay
+                            reactorMode={reactorMode}
+                            onReactorModeChange={setReactorMode}
+                            isXRay={isXRay}
+                            onToggleXRay={() => setIsXRay((prev) => !prev)}
+                            graphicsQuality={graphicsQuality}
+                            onGraphicsQualityChange={setGraphicsQuality}
+                            cameraPreset={cameraPreset}
+                            onSelectCameraPreset={handleSelectCameraPreset}
+                            annualCo2Tonnes={inputs.annualCo2Tonnes}
+                            co2MassFlowKgPerHr={co2MassFlowKgPerHr}
+                            onCo2Change={handleCo2Change}
+                            reactorTempC={reactorTempC}
+                            onTempChange={setReactorTempC}
+                            isPlaying={isPlaying}
+                            onTogglePlay={() => setIsPlaying((prev) => !prev)}
+                            activeLayers={activeLayers}
+                            onToggleLayer={handleToggleLayer}
+                            lang={lang}
+                            t={t}
+                          />
+                        </GlassSideDrawer>
+
+                        {hasInspectorSelection && (
+                          <div
+                            className="plant3d-fs-inspector-wrap"
+                            onPointerDown={(e) => e.stopPropagation()}
+                            onPointerMove={(e) => e.stopPropagation()}
+                            onWheel={(e) => e.stopPropagation()}
+                            onTouchStart={(e) => e.stopPropagation()}
+                          >
+                            <Plant3DInspector
+                              selectedModuleId={selectedModuleId}
+                              selectedValveId={selectedValveId}
+                              valves={valves}
+                              valveStates={valveStates}
+                              topology={topology}
+                              reactorMode={reactorMode}
+                              onSelectModule={handleSelectModule}
+                              onSelectValve={handleSelectValve}
+                              onClose={handleCloseInspector}
+                              lang={lang}
+                              t={t}
+                            />
+                          </div>
+                        )}
+                      </>
                     )}
                   </>
                 )}
-              </div>
+              </FullscreenViewportStage>
 
               {!isFullscreen && hasInspectorSelection && (
                 <Plant3DInspector

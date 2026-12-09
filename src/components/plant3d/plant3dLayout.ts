@@ -7,11 +7,45 @@ import type {
   ValveActuatorType,
   ValveState,
 } from '../../domain/types';
+import {
+  DEFAULT_CAMERA_FLY_BOUNDS,
+  DEFAULT_HUD_POSITION,
+  GRAPHICS_QUALITY_PRESETS,
+  clampHudPosition,
+  computeClampedFlightStep,
+  normalizeFlightKey,
+  shouldIgnoreFlightKeyEvent,
+  type CameraFlyBounds,
+  type FlightKeyId,
+  type GraphicsQuality,
+  type GraphicsQualityPreset,
+  type HudBounds,
+  type HudPosition,
+  type Vec3Tuple,
+} from '../shared/viewportMath';
 import type { Plant3DThemePalette } from './themePalette3d';
 
-export type CameraPresetId = 'overview' | 'reactor' | 'electrolysis' | 'carbon';
+export {
+  DEFAULT_CAMERA_FLY_BOUNDS as CAMERA_FLY_BOUNDS,
+  DEFAULT_HUD_POSITION,
+  GRAPHICS_QUALITY_PRESETS,
+  clampHudPosition,
+  computeClampedFlightStep,
+  normalizeFlightKey,
+  shouldIgnoreFlightKeyEvent,
+};
 
-export type Vec3Tuple = readonly [number, number, number];
+export type {
+  CameraFlyBounds,
+  FlightKeyId,
+  GraphicsQuality,
+  GraphicsQualityPreset,
+  HudBounds,
+  HudPosition,
+  Vec3Tuple,
+};
+
+export type CameraPresetId = 'overview' | 'reactor' | 'electrolysis' | 'carbon';
 
 export interface CameraPresetConfig {
   id: CameraPresetId;
@@ -556,140 +590,6 @@ export function resolveReactorThermalVisual(
     ringColor: palette.accentDanger,
     emissiveIntensity: 0.58 + Math.max(0, tNorm - 0.7) * 0.55,
     lightIntensity: 1.65,
-  };
-}
-
-export interface HudPosition {
-  x: number;
-  y: number;
-}
-
-export interface HudBounds {
-  containerWidth: number;
-  containerHeight: number;
-  panelWidth: number;
-  panelHeight: number;
-  padding?: number;
-}
-
-export const DEFAULT_HUD_POSITION: HudPosition = { x: 10, y: 10 };
-
-export function clampHudPosition(pos: HudPosition, bounds: HudBounds): HudPosition {
-  const pad = bounds.padding ?? 8;
-  const safeX = Number.isFinite(pos.x) ? pos.x : DEFAULT_HUD_POSITION.x;
-  const safeY = Number.isFinite(pos.y) ? pos.y : DEFAULT_HUD_POSITION.y;
-
-  if (bounds.containerWidth <= 0 || bounds.containerHeight <= 0) {
-    return {
-      x: Math.max(pad, Math.round(safeX)),
-      y: Math.max(pad, Math.round(safeY)),
-    };
-  }
-
-  const maxX = Math.max(pad, bounds.containerWidth - Math.max(0, bounds.panelWidth) - pad);
-  const maxY = Math.max(pad, bounds.containerHeight - Math.max(0, bounds.panelHeight) - pad);
-
-  return {
-    x: Math.min(maxX, Math.max(pad, Math.round(safeX))),
-    y: Math.min(maxY, Math.max(pad, Math.round(safeY))),
-  };
-}
-
-export const CAMERA_FLY_BOUNDS = {
-  minX: -18,
-  maxX: 18,
-  minY: 0.75,
-  maxY: 16,
-  minZ: -16,
-  maxZ: 18,
-  minTargetY: 0.1,
-  baseSpeed: 7.5,
-  boostMultiplier: 2.1,
-  verticalSpeed: 5.5,
-  dampingRate: 9.0,
-} as const;
-
-export type FlightKeyId =
-  | 'ArrowUp'
-  | 'ArrowDown'
-  | 'ArrowLeft'
-  | 'ArrowRight'
-  | 'PageUp'
-  | 'PageDown'
-  | 'KeyE'
-  | 'KeyQ';
-
-export function normalizeFlightKey(key: string, code?: string): FlightKeyId | null {
-  if (
-    key === 'ArrowUp' ||
-    key === 'ArrowDown' ||
-    key === 'ArrowLeft' ||
-    key === 'ArrowRight' ||
-    key === 'PageUp' ||
-    key === 'PageDown'
-  ) {
-    return key;
-  }
-  if (code === 'KeyE' || key === 'e' || key === 'E') {
-    return 'KeyE';
-  }
-  if (code === 'KeyQ' || key === 'q' || key === 'Q') {
-    return 'KeyQ';
-  }
-  return null;
-}
-
-export function shouldIgnoreFlightKeyEvent(target: EventTarget | null): boolean {
-  if (!target || typeof (target as { tagName?: unknown }).tagName !== 'string') {
-    return false;
-  }
-  const el = target as HTMLElement;
-  const tag = el.tagName.toUpperCase();
-  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable) {
-    return true;
-  }
-  if (typeof el.closest === 'function') {
-    if (
-      el.closest(
-        '[data-testid="plant3d-hud-drag-handle"], [role="tablist"], [role="radiogroup"], [role="slider"]',
-      )
-    ) {
-      return true;
-    }
-  }
-  return false;
-}
-
-export function computeClampedFlightStep(
-  cameraPos: Vec3Tuple,
-  targetPos: Vec3Tuple,
-  rawDelta: Vec3Tuple,
-): { camera: Vec3Tuple; target: Vec3Tuple; appliedDelta: Vec3Tuple } {
-  const minDx = Math.max(CAMERA_FLY_BOUNDS.minX - cameraPos[0], CAMERA_FLY_BOUNDS.minX - targetPos[0]);
-  const maxDx = Math.min(CAMERA_FLY_BOUNDS.maxX - cameraPos[0], CAMERA_FLY_BOUNDS.maxX - targetPos[0]);
-
-  const minDy = Math.max(
-    CAMERA_FLY_BOUNDS.minY - cameraPos[1],
-    CAMERA_FLY_BOUNDS.minTargetY - targetPos[1],
-  );
-  const maxDy = CAMERA_FLY_BOUNDS.maxY - cameraPos[1];
-
-  const minDz = Math.max(CAMERA_FLY_BOUNDS.minZ - cameraPos[2], CAMERA_FLY_BOUNDS.minZ - targetPos[2]);
-  const maxDz = Math.min(CAMERA_FLY_BOUNDS.maxZ - cameraPos[2], CAMERA_FLY_BOUNDS.maxZ - targetPos[2]);
-
-  const clampAxis = (val: number, lo: number, hi: number): number => {
-    if (lo > hi) return 0;
-    return Math.min(hi, Math.max(lo, val));
-  };
-
-  const dx = clampAxis(rawDelta[0], minDx, maxDx);
-  const dy = clampAxis(rawDelta[1], minDy, maxDy);
-  const dz = clampAxis(rawDelta[2], minDz, maxDz);
-
-  return {
-    camera: [cameraPos[0] + dx, cameraPos[1] + dy, cameraPos[2] + dz],
-    target: [targetPos[0] + dx, targetPos[1] + dy, targetPos[2] + dz],
-    appliedDelta: [dx, dy, dz],
   };
 }
 

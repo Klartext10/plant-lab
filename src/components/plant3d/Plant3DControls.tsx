@@ -1,9 +1,13 @@
-import { Eye, Layers, PanelRightClose, Pause, Play, SlidersHorizontal } from 'lucide-react';
+import { Eye, Layers, Pause, Play } from 'lucide-react';
 import type { Language, ReactorMode, StreamId } from '../../domain/types';
 import { formatMassFlowKgH, formatMassTonnesYr, formatTemperatureC } from '../../i18n/formatters';
 import type { TranslationDictionary } from '../../i18n/types';
 import { ChemText } from '../common/ChemText';
-import { STREAM_LAYER_ORDER, type CameraPresetId } from './plant3dLayout';
+import {
+  STREAM_LAYER_ORDER,
+  type CameraPresetId,
+  type GraphicsQuality,
+} from './plant3dLayout';
 
 const CAMERA_PRESET_ORDER: readonly CameraPresetId[] = [
   'overview',
@@ -23,13 +27,14 @@ export interface Plant3DControlsProps {
   activeLayers: Readonly<Record<StreamId, boolean>>;
   onToggleLayer: (streamId: StreamId) => void;
   isFullscreenOverlay?: boolean;
-  onCloseDrawer?: () => void;
   reactorMode?: ReactorMode;
   onReactorModeChange?: (mode: ReactorMode) => void;
   isXRay?: boolean;
   onToggleXRay?: () => void;
   cameraPreset?: CameraPresetId;
   onSelectCameraPreset?: (preset: CameraPresetId) => void;
+  graphicsQuality?: GraphicsQuality;
+  onGraphicsQualityChange?: (quality: GraphicsQuality) => void;
   lang: Language;
   t: TranslationDictionary;
 }
@@ -55,13 +60,14 @@ export function Plant3DControls({
   activeLayers,
   onToggleLayer,
   isFullscreenOverlay = false,
-  onCloseDrawer,
   reactorMode,
   onReactorModeChange,
   isXRay = false,
   onToggleXRay,
   cameraPreset,
   onSelectCameraPreset,
+  graphicsQuality,
+  onGraphicsQualityChange,
   lang,
   t,
 }: Plant3DControlsProps) {
@@ -69,36 +75,8 @@ export function Plant3DControls({
   const ctrlCopy = t.plant3d.controls;
   const toolbarCopy = t.plantSimulator.plantExplorer.toolbar;
 
-  return (
-    <aside
-      className={`plant3d-sim-controls ${isFullscreenOverlay ? 'plant3d-sim-controls--fullscreen' : ''}`}
-      data-testid="plant3d-sim-controls"
-      data-fullscreen-drawer={isFullscreenOverlay ? 'true' : 'false'}
-      aria-label={simCopy.controlsAriaLabel}
-      onPointerDown={isFullscreenOverlay ? (e) => e.stopPropagation() : undefined}
-      onPointerMove={isFullscreenOverlay ? (e) => e.stopPropagation() : undefined}
-      onWheel={isFullscreenOverlay ? (e) => e.stopPropagation() : undefined}
-      onTouchStart={isFullscreenOverlay ? (e) => e.stopPropagation() : undefined}
-    >
-      {isFullscreenOverlay && (
-        <div className="plant3d-fs-drawer-head">
-          <span className="plant3d-fs-drawer-title">
-            <SlidersHorizontal size={13} aria-hidden="true" />
-            <span>{ctrlCopy.fullscreenControlsTitle}</span>
-          </span>
-          <button
-            type="button"
-            className="plant3d-hud-icon-btn"
-            data-testid="plant3d-fs-controls-close"
-            aria-label={ctrlCopy.fullscreenControlsCloseLabel}
-            title={ctrlCopy.fullscreenControlsCloseLabel}
-            onClick={onCloseDrawer}
-          >
-            <PanelRightClose size={14} aria-hidden="true" />
-          </button>
-        </div>
-      )}
-
+  const content = (
+    <>
       {/* Play / Pause Stream Simulation */}
       <div className="plant3d-sim-card">
         <button
@@ -226,7 +204,7 @@ export function Plant3DControls({
         </div>
       </div>
 
-      {/* Reactor Mode, X-Ray & Camera Presets (docked inside fullscreen drawer) */}
+      {/* Reactor Mode, X-Ray, Graphics Quality & Camera Presets (docked inside fullscreen drawer) */}
       {isFullscreenOverlay && (
         <>
           {reactorMode && onReactorModeChange && (
@@ -275,6 +253,36 @@ export function Plant3DControls({
             </div>
           )}
 
+          {graphicsQuality && onGraphicsQualityChange && (
+            <div className="plant3d-sim-card">
+              <span className="plant3d-control-label">{ctrlCopy.qualityLabel}</span>
+              <div
+                className="plant3d-fs-btn-grid"
+                role="group"
+                aria-label={ctrlCopy.qualityLabel}
+              >
+                <button
+                  type="button"
+                  data-testid="plant3d-quality-high"
+                  className="segmented-btn plant3d-fs-compact-btn"
+                  aria-pressed={graphicsQuality === 'high'}
+                  onClick={() => onGraphicsQualityChange('high')}
+                >
+                  {ctrlCopy.qualityHigh}
+                </button>
+                <button
+                  type="button"
+                  data-testid="plant3d-quality-eco"
+                  className="segmented-btn plant3d-fs-compact-btn"
+                  aria-pressed={graphicsQuality === 'eco'}
+                  onClick={() => onGraphicsQualityChange('eco')}
+                >
+                  {ctrlCopy.qualityEco}
+                </button>
+              </div>
+            </div>
+          )}
+
           {cameraPreset && onSelectCameraPreset && (
             <div className="plant3d-sim-card">
               <span className="plant3d-control-label">{ctrlCopy.cameraPresetsLabel}</span>
@@ -300,6 +308,21 @@ export function Plant3DControls({
           )}
         </>
       )}
+    </>
+  );
+
+  if (isFullscreenOverlay) {
+    return <div className="plant3d-sim-controls__stack">{content}</div>;
+  }
+
+  return (
+    <aside
+      className="plant3d-sim-controls"
+      data-testid="plant3d-sim-controls"
+      data-fullscreen-drawer="false"
+      aria-label={simCopy.controlsAriaLabel}
+    >
+      {content}
     </aside>
   );
 }

@@ -15,6 +15,7 @@ export interface Plant3DStreamsProps {
   annualCo2Tonnes: number;
   isPlaying: boolean;
   activeLayers: Readonly<Record<StreamId, boolean>>;
+  particleDensityScale?: number;
   palette: Plant3DThemePalette;
 }
 
@@ -41,6 +42,7 @@ export function Plant3DStreams({
   annualCo2Tonnes,
   isPlaying,
   activeLayers,
+  particleDensityScale = 1,
   palette,
 }: Plant3DStreamsProps) {
   const meshRefs = useRef<Array<THREE.InstancedMesh | null>>([]);
@@ -102,7 +104,8 @@ export function Plant3DStreams({
   );
 
   useFrame((_, delta) => {
-    const stateSig = `${reactorMode}:${annualCo2Tonnes}:${isPlaying ? 1 : 0}:${Object.entries(activeLayers)
+    const densityClamped = Math.min(1, Math.max(0.25, particleDensityScale));
+    const stateSig = `${reactorMode}:${annualCo2Tonnes}:${isPlaying ? 1 : 0}:${densityClamped.toFixed(2)}:${Object.entries(activeLayers)
       .map(([k, v]) => `${k}=${v ? 1 : 0}`)
       .join(',')}`;
 
@@ -122,7 +125,13 @@ export function Plant3DStreams({
       const prep = preparedRoutes[rIdx];
       const layerOn = activeLayers[prep.route.streamId];
       const activeCount = layerOn
-        ? Math.max(2, Math.min(prep.maxCount, Math.round(prep.maxCount * visualParams.activeDensityRatio)))
+        ? Math.max(
+            2,
+            Math.min(
+              prep.maxCount,
+              Math.round(prep.maxCount * visualParams.activeDensityRatio * densityClamped),
+            ),
+          )
         : 0;
 
       for (let i = 0; i < prep.maxCount; i += 1) {

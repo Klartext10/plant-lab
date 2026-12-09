@@ -79,6 +79,12 @@ export const shellEn: ShellTranslations = {
     statsLabelPlanned: 'In Planning',
     footerNote:
       'All process models run on transparent stoichiometry and thermodynamics reference data without fabricated client case studies.',
+    specs: {
+      tempLabel: 'Temperature Range',
+      pressureLabel: 'Pressure Level',
+      productsLabel: 'Main Products',
+      energyLabel: 'Energy Intensity',
+    },
   },
   kpi: {
     regionLabel: 'Live Plant Key Indicators',

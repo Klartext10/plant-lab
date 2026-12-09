@@ -899,10 +899,12 @@ test.describe('CARBOLITH Workbench E2E', () => {
     await expect(page).toHaveTitle('Plant Lab');
     await expect(page.locator('canvas')).toHaveCount(0);
 
-    // Check active Bosch card & planned Linde card
+    // Check active Bosch card, planned Linde card & structured specs grids
     await expect(page.getByTestId('portal-status-bosch')).toContainText(/Aktiv|Active/i);
     await expect(page.getByTestId('portal-status-linde')).toContainText(/In Planung|Planned/i);
     await expect(page.getByTestId('portal-card-linde-cta')).toBeDisabled();
+    await expect(page.getByTestId('portal-specs-bosch')).toContainText('500–700 °C');
+    await expect(page.getByTestId('portal-specs-linde')).toContainText('-196');
 
     // Check zero overflow & clean chemical typography on portal
     const portalLayout = await page.evaluate(() => ({
@@ -1012,8 +1014,12 @@ test.describe('CARBOLITH Workbench E2E', () => {
     const fsDrawer = page.getByTestId('plant3d-sim-controls');
     await expect(fsDrawer).toBeVisible();
     await expect(fsDrawer).toHaveAttribute('data-fullscreen-drawer', 'true');
+    const drawerBg = await fsDrawer.evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(drawerBg).toContain('rgba(');
     await expect(page.getByTestId('plant3d-reactor-single')).toBeVisible();
     await expect(page.getByTestId('plant3d-xray-toggle')).toBeVisible();
+    await page.getByTestId('plant3d-quality-eco').click();
+    await expect(page.getByTestId('plant3d-quality-eco')).toHaveAttribute('aria-pressed', 'true');
 
     // Verify outer top bar & balance KPI strip are excluded inside immersive fullscreen
     await expect(page.getByTestId('plant3d-balance-hud')).toHaveCount(0);
@@ -1037,6 +1043,8 @@ test.describe('CARBOLITH Workbench E2E', () => {
     await expect(fsBtn).toHaveAttribute('aria-pressed', 'false');
     await expect(canvasWrap).not.toHaveClass(/plant3d-canvas-wrap--fullscreen/);
     await expect(page.getByTestId('plant3d-sim-controls')).toHaveAttribute('data-fullscreen-drawer', 'false');
+    await expect(page.getByTestId('plant3d-quality-eco')).toHaveAttribute('aria-pressed', 'true');
+    await page.getByTestId('plant3d-quality-high').click();
     await expect(page.getByTestId('plant3d-balance-hud')).toBeVisible();
 
     // Blur focused buttons and verify ArrowUp / ArrowRight / KeyE fly without scrolling page

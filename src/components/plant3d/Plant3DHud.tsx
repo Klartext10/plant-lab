@@ -1,18 +1,4 @@
-import {
-  Activity,
-  GripHorizontal,
-  Maximize2,
-  Minimize2,
-  X,
-} from 'lucide-react';
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type PointerEvent as ReactPointerEvent,
-  type RefObject,
-} from 'react';
+import type { RefObject } from 'react';
 import type {
   Language,
   SimulationOutput,
@@ -29,13 +15,8 @@ import {
 } from '../../i18n/formatters';
 import type { TranslationDictionary } from '../../i18n/types';
 import { ChemText } from '../common/ChemText';
-import {
-  DEFAULT_HUD_POSITION,
-  clampHudPosition,
-  type HudPosition,
-  type Valve3DSpec,
-  type ValveRuntimeStatus,
-} from './plant3dLayout';
+import { FloatingHudPanel } from '../shared/FloatingHudPanel';
+import type { Valve3DSpec, ValveRuntimeStatus } from './plant3dLayout';
 
 export interface Plant3DRedirectHudProps {
   containerRef: RefObject<HTMLDivElement | null>;
@@ -87,21 +68,6 @@ export function Plant3DRegimeHud({
   const regimeCopy = t.thermoMatrixBriefing.thermo.regimes[regime];
   const hudCopy = t.plant3d.hud;
 
-  const [isOpen, setIsOpen] = useState(true);
-  const [isMinimized, setIsMinimized] = useState(false);
-  const [isDragging, setIsDragging] = useState(false);
-  const [position, setPosition] = useState<HudPosition>(DEFAULT_HUD_POSITION);
-
-  const panelRef = useRef<HTMLDivElement | null>(null);
-  const dragStateRef = useRef<{
-    active: boolean;
-    pointerId: number;
-    startX: number;
-    startY: number;
-    originX: number;
-    originY: number;
-  } | null>(null);
-
   let openCount = 0;
   let throttledCount = 0;
   let closedCount = 0;
@@ -112,274 +78,73 @@ export function Plant3DRegimeHud({
     else closedCount += 1;
   }
 
-  const clampCurrentPosition = useCallback(
-    (candidate: HudPosition): HudPosition => {
-      const containerRect = containerRef.current?.getBoundingClientRect();
-      const panelRect = panelRef.current?.getBoundingClientRect();
-      return clampHudPosition(candidate, {
-        containerWidth: containerRect?.width ?? 0,
-        containerHeight: containerRect?.height ?? 0,
-        panelWidth: panelRect?.width ?? 0,
-        panelHeight: panelRect?.height ?? 0,
-        padding: 8,
-      });
-    },
-    [containerRef],
-  );
-
-  const reclampWithinBounds = useCallback(() => {
-    setPosition((prev) => {
-      const next = clampCurrentPosition(prev);
-      if (next.x === prev.x && next.y === prev.y) return prev;
-      return next;
-    });
-  }, [clampCurrentPosition]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const rafId =
-      typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function'
-        ? window.requestAnimationFrame(() => reclampWithinBounds())
-        : null;
-
-    const handleResize = () => reclampWithinBounds();
-    window.addEventListener('resize', handleResize);
-
-    let observer: ResizeObserver | null = null;
-    if (typeof ResizeObserver !== 'undefined') {
-      observer = new ResizeObserver(() => reclampWithinBounds());
-      if (containerRef.current) observer.observe(containerRef.current);
-      if (panelRef.current) observer.observe(panelRef.current);
-    }
-
-    return () => {
-      if (rafId !== null && typeof window.cancelAnimationFrame === 'function') {
-        window.cancelAnimationFrame(rafId);
-      }
-      window.removeEventListener('resize', handleResize);
-      observer?.disconnect();
-    };
-  }, [isOpen, isMinimized, containerRef, reclampWithinBounds]);
-
-  useEffect(() => {
-    if (!isDragging) return;
-
-    const handleGlobalMove = (ev: PointerEvent) => {
-      const drag = dragStateRef.current;
-      if (!drag || !drag.active || ev.pointerId !== drag.pointerId) return;
-      const dx = ev.clientX - drag.startX;
-      const dy = ev.clientY - drag.startY;
-      setPosition(clampCurrentPosition({ x: drag.originX + dx, y: drag.originY + dy }));
-    };
-
-    const handleGlobalEnd = (ev: PointerEvent) => {
-      const drag = dragStateRef.current;
-      if (!drag || ev.pointerId !== drag.pointerId) return;
-      dragStateRef.current = null;
-      setIsDragging(false);
-    };
-
-    window.addEventListener('pointermove', handleGlobalMove, true);
-    window.addEventListener('pointerup', handleGlobalEnd, true);
-    window.addEventListener('pointercancel', handleGlobalEnd, true);
-    return () => {
-      window.removeEventListener('pointermove', handleGlobalMove, true);
-      window.removeEventListener('pointerup', handleGlobalEnd, true);
-      window.removeEventListener('pointercancel', handleGlobalEnd, true);
-    };
-  }, [isDragging, clampCurrentPosition]);
-
-  const handleDragPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    e.stopPropagation();
-    e.preventDefault();
-    try {
-      e.currentTarget.setPointerCapture?.(e.pointerId);
-    } catch {
-      // Ignore synthetic pointer ids in non-browser tests
-    }
-    dragStateRef.current = {
-      active: true,
-      pointerId: e.pointerId,
-      startX: e.clientX,
-      startY: e.clientY,
-      originX: position.x,
-      originY: position.y,
-    };
-    setIsDragging(true);
-  };
-
-  const handleDragPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
-    const drag = dragStateRef.current;
-    if (!drag || !drag.active || e.pointerId !== drag.pointerId) return;
-    e.stopPropagation();
-    const dx = e.clientX - drag.startX;
-    const dy = e.clientY - drag.startY;
-    setPosition(clampCurrentPosition({ x: drag.originX + dx, y: drag.originY + dy }));
-  };
-
-  const handleDragPointerEnd = (e: ReactPointerEvent<HTMLDivElement>) => {
-    const drag = dragStateRef.current;
-    if (!drag || e.pointerId !== drag.pointerId) return;
-    e.stopPropagation();
-    try {
-      if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
-        e.currentTarget.releasePointerCapture?.(e.pointerId);
-      }
-    } catch {
-      // Ignore synthetic pointer ids
-    }
-    dragStateRef.current = null;
-    setIsDragging(false);
-  };
-
-  if (!isOpen) {
-    return (
-      <button
-        type="button"
-        className="plant3d-hud-reopen"
-        data-testid="plant3d-hud-reopen"
-        aria-label={hudCopy.reopenLabel}
-        onPointerDown={(e) => e.stopPropagation()}
-        onWheel={(e) => e.stopPropagation()}
-        onClick={() => setIsOpen(true)}
-      >
-        <span className={`plant3d-hud-status-dot ${getRegimeStatusClass(regime)}`} aria-hidden="true" />
-        <Activity size={13} aria-hidden="true" />
-        <span>{hudCopy.reopenLabel}</span>
-        <span className="mono tabular-nums">{formatTemperatureC(reactorTempC, lang, 0)}</span>
-      </button>
-    );
-  }
-
   return (
-    <div
-      ref={panelRef}
-      className={`plant3d-regime-hud ${isMinimized ? 'plant3d-regime-hud--minimized' : ''}`}
-      data-testid="plant3d-regime-hud"
-      data-minimized={isMinimized ? 'true' : 'false'}
-      style={{ transform: `translate3d(${position.x}px, ${position.y}px, 0)` }}
-      onPointerDown={(e) => e.stopPropagation()}
-      onPointerMove={(e) => e.stopPropagation()}
-      onWheel={(e) => e.stopPropagation()}
-      onTouchStart={(e) => e.stopPropagation()}
+    <FloatingHudPanel
+      containerRef={containerRef}
+      className="plant3d-regime-hud"
+      title={hudCopy.panelTitle}
+      statusDotClassName={getRegimeStatusClass(regime)}
+      labels={{
+        dragHandleLabel: hudCopy.dragHandleLabel,
+        minimizeLabel: hudCopy.minimizeLabel,
+        expandLabel: hudCopy.expandLabel,
+        closeLabel: hudCopy.closeLabel,
+        reopenLabel: hudCopy.reopenLabel,
+      }}
+      minimizedSummary={
+        <>
+          <span>{formatTemperatureC(reactorTempC, lang, 0)}</span>
+          <span>·</span>
+          <span>
+            {openCount}/{valves.length} {hudCopy.openShort}
+          </span>
+        </>
+      }
+      reopenContent={
+        <>
+          <span>{hudCopy.reopenLabel}</span>
+          <span className="mono tabular-nums">{formatTemperatureC(reactorTempC, lang, 0)}</span>
+        </>
+      }
     >
-      <div className="plant3d-hud-header">
-        <div
-          className={`plant3d-hud-drag-handle ${isDragging ? 'is-dragging' : ''}`}
-          data-testid="plant3d-hud-drag-handle"
-          role="button"
-          tabIndex={0}
-          aria-label={hudCopy.dragHandleLabel}
-          onPointerDown={handleDragPointerDown}
-          onPointerMove={handleDragPointerMove}
-          onPointerUp={handleDragPointerEnd}
-          onPointerCancel={handleDragPointerEnd}
-          onKeyDown={(e) => {
-            const step = 16;
-            if (e.key === 'ArrowRight') {
-              e.preventDefault();
-              setPosition((prev) => clampCurrentPosition({ x: prev.x + step, y: prev.y }));
-            } else if (e.key === 'ArrowLeft') {
-              e.preventDefault();
-              setPosition((prev) => clampCurrentPosition({ x: prev.x - step, y: prev.y }));
-            } else if (e.key === 'ArrowDown') {
-              e.preventDefault();
-              setPosition((prev) => clampCurrentPosition({ x: prev.x, y: prev.y + step }));
-            } else if (e.key === 'ArrowUp') {
-              e.preventDefault();
-              setPosition((prev) => clampCurrentPosition({ x: prev.x, y: prev.y - step }));
-            }
-          }}
+      <div className="plant3d-hud-row">
+        <span className="plant3d-hud-temp mono tabular-nums">
+          {formatTemperatureC(reactorTempC, lang, 0)}
+        </span>
+        <span
+          className={`badge ${getRegimeBadgeTone(regime)}`}
+          data-testid="plant3d-regime-badge"
         >
-          <GripHorizontal size={14} className="plant3d-hud-grip-icon" aria-hidden="true" />
-          <span
-            className={`plant3d-hud-status-dot ${getRegimeStatusClass(regime)}`}
-            aria-hidden="true"
-          />
-          {isMinimized ? (
-            <span className="plant3d-hud-mini-summary mono tabular-nums">
-              <span>{formatTemperatureC(reactorTempC, lang, 0)}</span>
-              <span>·</span>
-              <span>
-                {openCount}/{valves.length} {hudCopy.openShort}
-              </span>
-            </span>
-          ) : (
-            <span className="plant3d-hud-title">{hudCopy.panelTitle}</span>
-          )}
-        </div>
-
-        <div className="plant3d-hud-actions">
-          <button
-            type="button"
-            className="plant3d-hud-icon-btn"
-            data-testid="plant3d-hud-minimize"
-            aria-expanded={!isMinimized}
-            aria-label={isMinimized ? hudCopy.expandLabel : hudCopy.minimizeLabel}
-            onPointerDown={(e) => e.stopPropagation()}
-            onClick={() => setIsMinimized((prev) => !prev)}
-          >
-            {isMinimized ? (
-              <Maximize2 size={13} aria-hidden="true" />
-            ) : (
-              <Minimize2 size={13} aria-hidden="true" />
-            )}
-          </button>
-          <button
-            type="button"
-            className="plant3d-hud-icon-btn"
-            data-testid="plant3d-hud-close"
-            aria-label={hudCopy.closeLabel}
-            onPointerDown={(e) => e.stopPropagation()}
-            onClick={() => setIsOpen(false)}
-          >
-            <X size={13} aria-hidden="true" />
-          </button>
-        </div>
+          <ChemText text={regimeCopy.badge} />
+        </span>
       </div>
 
-      {!isMinimized && (
-        <>
-          <div className="plant3d-hud-row">
-            <span className="plant3d-hud-temp mono tabular-nums">
-              {formatTemperatureC(reactorTempC, lang, 0)}
-            </span>
-            <span
-              className={`badge ${getRegimeBadgeTone(regime)}`}
-              data-testid="plant3d-regime-badge"
-            >
-              <ChemText text={regimeCopy.badge} />
-            </span>
-          </div>
-
-          <div className="plant3d-valve-strip" data-testid="plant3d-valve-status">
-            <span className="plant3d-valve-summary mono tabular-nums">
-              {hudCopy.valvesLabel}: {openCount} {hudCopy.openShort} · {throttledCount}{' '}
-              {hudCopy.throttledShort} · {closedCount} {hudCopy.closedShort}
-            </span>
-            <div className="plant3d-valve-chips">
-              {valves.map((v) => {
-                const runtime = valveStates[v.id];
-                const isSelected = selectedValveId === v.id;
-                return (
-                  <button
-                    key={v.id}
-                    type="button"
-                    data-testid={`plant3d-valve-chip-${v.id}`}
-                    className={`plant3d-valve-chip ${getValveStateClass(runtime.state)}`}
-                    aria-pressed={isSelected}
-                    onClick={() => onSelectValve(v.id)}
-                  >
-                    <span className="plant3d-valve-dot" aria-hidden="true" />
-                    <span className="mono">{v.tag}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </>
-      )}
-    </div>
+      <div className="plant3d-valve-strip" data-testid="plant3d-valve-status">
+        <span className="plant3d-valve-summary mono tabular-nums">
+          {hudCopy.valvesLabel}: {openCount} {hudCopy.openShort} · {throttledCount}{' '}
+          {hudCopy.throttledShort} · {closedCount} {hudCopy.closedShort}
+        </span>
+        <div className="plant3d-valve-chips">
+          {valves.map((v) => {
+            const runtime = valveStates[v.id];
+            const isSelected = selectedValveId === v.id;
+            return (
+              <button
+                key={v.id}
+                type="button"
+                data-testid={`plant3d-valve-chip-${v.id}`}
+                className={`plant3d-valve-chip ${getValveStateClass(runtime.state)}`}
+                aria-pressed={isSelected}
+                onClick={() => onSelectValve(v.id)}
+              >
+                <span className="plant3d-valve-dot" aria-hidden="true" />
+                <span className="mono">{v.tag}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </FloatingHudPanel>
   );
 }
 

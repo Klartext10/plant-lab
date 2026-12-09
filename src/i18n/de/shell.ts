@@ -79,6 +79,12 @@ export const shellDe: ShellTranslations = {
     statsLabelPlanned: 'In Vorbereitung',
     footerNote:
       'Alle Prozessmodelle basieren auf transparenten Stöchiometrie- und Thermodynamik-Referenzwerten ohne erfundene Kundendaten.',
+    specs: {
+      tempLabel: 'Temperaturbereich',
+      pressureLabel: 'Druckniveau',
+      productsLabel: 'Hauptprodukte',
+      energyLabel: 'Energieintensität',
+    },
   },
   kpi: {
     regionLabel: 'Live-Anlagenkennzahlen',

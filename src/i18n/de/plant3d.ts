@@ -51,6 +51,9 @@ export const plant3dDe: Plant3DTranslations = {
     fullscreenControlsTitle: 'Steuerung',
     fullscreenControlsCloseLabel: 'Steuerung ausblenden',
     fullscreenControlsOpenLabel: 'Steuerung',
+    qualityLabel: 'Qualität',
+    qualityHigh: 'Hoch',
+    qualityEco: 'Sparsam',
   },
   camera: {
     overview: 'Gesamtansicht',

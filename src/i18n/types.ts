@@ -59,6 +59,12 @@ export interface ShellTranslations {
     statsLabelActive: string;
     statsLabelPlanned: string;
     footerNote: string;
+    specs: {
+      tempLabel: string;
+      pressureLabel: string;
+      productsLabel: string;
+      energyLabel: string;
+    };
   };
   kpi: {
     regionLabel: string;
@@ -451,6 +457,9 @@ export interface Plant3DTranslations {
     fullscreenControlsTitle: string;
     fullscreenControlsCloseLabel: string;
     fullscreenControlsOpenLabel: string;
+    qualityLabel: string;
+    qualityHigh: string;
+    qualityEco: string;
   };
   camera: {
     overview: string;

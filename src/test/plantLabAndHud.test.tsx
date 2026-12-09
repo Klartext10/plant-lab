@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import {
+  GRAPHICS_QUALITY_PRESETS,
   clampHudPosition,
   computeClampedFlightStep,
   normalizeFlightKey,
@@ -47,7 +48,18 @@ describe('Plant Lab Portal & Flexible Floating 3D HUD', () => {
       ),
     ).toEqual({ x: 8, y: 187 });
 
-    // Portal plant registry invariants & zero ASCII chemistry typos
+    // Graphics quality presets scale down pixel ratio, density & shadows in eco mode
+    expect(GRAPHICS_QUALITY_PRESETS.high.dpr).toEqual([1, 2]);
+    expect(GRAPHICS_QUALITY_PRESETS.high.enableShadows).toBe(true);
+    expect(GRAPHICS_QUALITY_PRESETS.high.particleDensityScale).toBe(1);
+    expect(GRAPHICS_QUALITY_PRESETS.eco.dpr).toEqual([1, 1]);
+    expect(GRAPHICS_QUALITY_PRESETS.eco.enableShadows).toBe(false);
+    expect(GRAPHICS_QUALITY_PRESETS.eco.enableSecondaryLights).toBe(false);
+    expect(GRAPHICS_QUALITY_PRESETS.eco.particleDensityScale).toBeLessThan(
+      GRAPHICS_QUALITY_PRESETS.high.particleDensityScale,
+    );
+
+    // Portal plant registry invariants & zero ASCII chemistry typos (including specs)
     expect(PLANTS.map((p) => p.id)).toEqual(['bosch', 'linde']);
     expect(PLANTS[0].status).toBe('active');
     expect(PLANTS[0].routePath).toBe('/bosch');
@@ -63,6 +75,14 @@ describe('Plant Lab Portal & Flexible Floating 3D HUD', () => {
         plant.subtitleEn,
         plant.descriptionDe,
         plant.descriptionEn,
+        plant.specs.tempRangeDe,
+        plant.specs.tempRangeEn,
+        plant.specs.pressureLevelDe,
+        plant.specs.pressureLevelEn,
+        plant.specs.mainProductsDe,
+        plant.specs.mainProductsEn,
+        plant.specs.energyIntensityDe,
+        plant.specs.energyIntensityEn,
       ].join(' ');
       expect(asciiFormulaRe.test(joined)).toBe(false);
     }
@@ -103,11 +123,23 @@ describe('Plant Lab Portal & Flexible Floating 3D HUD', () => {
     expect(screen.getByTestId('portal-status-linde')).toHaveTextContent('In Planung');
     expect(screen.getByTestId('portal-card-linde-cta')).toBeDisabled();
 
+    // Portal specification grids render Bosch & Linde side-by-side parameters
+    const boschSpecs = screen.getByTestId('portal-specs-bosch');
+    const lindeSpecs = screen.getByTestId('portal-specs-linde');
+    expect(boschSpecs).toHaveTextContent('500–700 °C');
+    expect(boschSpecs).toHaveTextContent('1–5 bar');
+    expect(boschSpecs).toHaveTextContent('C(s) + H₂O-Rücklauf');
+    expect(boschSpecs).toHaveTextContent('~4,6–5,0 MWh/t CO₂');
+    expect(lindeSpecs).toHaveTextContent('-196 bis -183 °C');
+    expect(lindeSpecs).toHaveTextContent('N₂(l), O₂(l), Ar');
+
     // Language & Theme toggles work cleanly on the portal
     fireEvent.click(screen.getByTestId('lang-en'));
     expect(document.documentElement.lang).toBe('en');
     expect(screen.getByTestId('portal-status-bosch')).toHaveTextContent('Active');
     expect(screen.getByTestId('portal-status-linde')).toHaveTextContent('Planned');
+    expect(boschSpecs).toHaveTextContent('C(s) + H₂O recycle');
+    expect(lindeSpecs).toHaveTextContent('-196 to -183 °C');
 
     fireEvent.click(screen.getByTestId('lang-de'));
     expect(document.documentElement.lang).toBe('de');
@@ -230,6 +262,14 @@ describe('Plant Lab Portal & Flexible Floating 3D HUD', () => {
       value: exitFs,
     });
 
+    // Embedded graphics quality toggle defaults to High -> switch to Eco
+    const qualityHighEmbedded = screen.getByTestId('plant3d-quality-high');
+    const qualityEcoEmbedded = screen.getByTestId('plant3d-quality-eco');
+    expect(qualityHighEmbedded).toHaveAttribute('aria-pressed', 'true');
+    expect(qualityEcoEmbedded).toHaveTextContent('Sparsam');
+    fireEvent.click(qualityEcoEmbedded);
+    expect(qualityEcoEmbedded).toHaveAttribute('aria-pressed', 'true');
+
     const fsBtn = screen.getByTestId('plant3d-fullscreen-toggle');
     expect(fsBtn).toHaveAttribute('aria-pressed', 'false');
     expect(fsBtn).toHaveAttribute('title', 'Vollbild');
@@ -242,7 +282,7 @@ describe('Plant Lab Portal & Flexible Floating 3D HUD', () => {
     expect(canvasWrap).toHaveClass('plant3d-canvas-wrap--fullscreen');
     expect(document.activeElement).toBe(canvasWrap);
 
-    // Docked glassmorphic controls drawer inside canvasWrap with reactor/xray/camera controls
+    // Docked glassmorphic controls drawer inside canvasWrap with reactor/xray/quality/camera controls
     const fsDrawer = screen.getByTestId('plant3d-sim-controls');
     expect(fsDrawer).toHaveAttribute('data-fullscreen-drawer', 'true');
     expect(canvasWrap).toContainElement(fsDrawer);
@@ -250,6 +290,9 @@ describe('Plant Lab Portal & Flexible Floating 3D HUD', () => {
     expect(screen.getByTestId('plant3d-reactor-sbosch')).toBeInTheDocument();
     expect(screen.getByTestId('plant3d-xray-toggle')).toBeInTheDocument();
     expect(screen.getByTestId('plant3d-cam-overview')).toBeInTheDocument();
+    expect(screen.getByTestId('plant3d-quality-eco')).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByTestId('plant3d-quality-high'));
+    expect(screen.getByTestId('plant3d-quality-high')).toHaveAttribute('aria-pressed', 'true');
 
     // Collapse controls drawer & close floating HUD for clear 100% 3D view
     fireEvent.click(screen.getByTestId('plant3d-fs-controls-close'));
@@ -270,11 +313,14 @@ describe('Plant Lab Portal & Flexible Floating 3D HUD', () => {
     expect(fsBtn).toHaveAttribute('aria-pressed', 'false');
     expect(canvasWrap).not.toHaveClass('plant3d-canvas-wrap--fullscreen');
 
-    // Embedded controls return outside fullscreen; check EN labels in both modes
+    // Embedded controls return outside fullscreen with synced High quality; check EN labels
     expect(screen.getByTestId('plant3d-sim-controls')).toHaveAttribute('data-fullscreen-drawer', 'false');
+    expect(screen.getByTestId('plant3d-quality-high')).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(screen.getByTestId('lang-en'));
     expect(view).toHaveTextContent(/Arrow keys: Fly/i);
     expect(fsBtn).toHaveAttribute('title', 'Fullscreen');
+    expect(screen.getByTestId('plant3d-quality-high')).toHaveTextContent('High');
+    expect(screen.getByTestId('plant3d-quality-eco')).toHaveTextContent('Eco');
 
     fireEvent.click(fsBtn);
     expect(fsBtn).toHaveAttribute('title', 'Exit fullscreen (Esc)');

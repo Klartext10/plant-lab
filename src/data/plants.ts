@@ -2,6 +2,17 @@ export type PlantId = 'bosch' | 'linde';
 
 export type PlantStatus = 'active' | 'planned';
 
+export interface PlantSpecSummary {
+  tempRangeDe: string;
+  tempRangeEn: string;
+  pressureLevelDe: string;
+  pressureLevelEn: string;
+  mainProductsDe: string;
+  mainProductsEn: string;
+  energyIntensityDe: string;
+  energyIntensityEn: string;
+}
+
 export interface PlantPortalEntry {
   id: PlantId;
   code: string;
@@ -11,6 +22,7 @@ export interface PlantPortalEntry {
   accentToken: 'primary' | 'syngas' | 'h2o';
   formulaUnicode: string;
   tempPressureHint: string;
+  specs: PlantSpecSummary;
   nameDe: string;
   nameEn: string;
   subtitleDe: string;
@@ -32,6 +44,16 @@ export const PLANTS: readonly PlantPortalEntry[] = [
     accentToken: 'primary',
     formulaUnicode: 'CO₂(g) + 2 H₂(g) ⇌ C(s) + 2 H₂O(g)',
     tempPressureHint: '500–700 °C · 1–5 bar · 6 Module',
+    specs: {
+      tempRangeDe: '500–700 °C',
+      tempRangeEn: '500–700 °C',
+      pressureLevelDe: '1–5 bar',
+      pressureLevelEn: '1–5 bar',
+      mainProductsDe: 'C(s) + H₂O-Rücklauf',
+      mainProductsEn: 'C(s) + H₂O recycle',
+      energyIntensityDe: '~4,6–5,0 MWh/t CO₂',
+      energyIntensityEn: '~4.6–5.0 MWh/t CO₂',
+    },
     nameDe: 'Bosch-Reaktion',
     nameEn: 'Bosch Reaction',
     subtitleDe: 'On-Plant CO₂-Abscheidung & Kohlenstoff-Konversion',
@@ -63,6 +85,16 @@ export const PLANTS: readonly PlantPortalEntry[] = [
     accentToken: 'h2o',
     formulaUnicode: 'Luft (N₂, O₂, Ar) → N₂(l) + O₂(l)',
     tempPressureHint: '-196 bis -183 °C · Kryo-Destillation',
+    specs: {
+      tempRangeDe: '-196 bis -183 °C',
+      tempRangeEn: '-196 to -183 °C',
+      pressureLevelDe: '5–200 bar (Verdichtung)',
+      pressureLevelEn: '5–200 bar (compression)',
+      mainProductsDe: 'N₂(l), O₂(l), Ar',
+      mainProductsEn: 'N₂(l), O₂(l), Ar',
+      energyIntensityDe: '~0,4–0,8 kWh/kg O₂(l)',
+      energyIntensityEn: '~0.4–0.8 kWh/kg O₂(l)',
+    },
     nameDe: 'Linde-Verfahren',
     nameEn: 'Linde Process',
     subtitleDe: 'Tieftemperatur-Luftzerlegung & Gasverflüssigung',

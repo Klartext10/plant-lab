@@ -234,6 +234,46 @@ export function PlantLabPortalView() {
                     </span>
                   </div>
 
+                  <dl
+                    className="portal-card__specs"
+                    data-testid={`portal-specs-${plant.id}`}
+                  >
+                    <div className="portal-spec-item">
+                      <dt className="portal-spec-item__label">{portalCopy.specs.tempLabel}</dt>
+                      <dd className="portal-spec-item__value mono tabular-nums">
+                        <ChemText text={lang === 'de' ? plant.specs.tempRangeDe : plant.specs.tempRangeEn} />
+                      </dd>
+                    </div>
+                    <div className="portal-spec-item">
+                      <dt className="portal-spec-item__label">{portalCopy.specs.pressureLabel}</dt>
+                      <dd className="portal-spec-item__value mono tabular-nums">
+                        <ChemText
+                          text={lang === 'de' ? plant.specs.pressureLevelDe : plant.specs.pressureLevelEn}
+                        />
+                      </dd>
+                    </div>
+                    <div className="portal-spec-item">
+                      <dt className="portal-spec-item__label">{portalCopy.specs.productsLabel}</dt>
+                      <dd className="portal-spec-item__value">
+                        <ChemText
+                          text={lang === 'de' ? plant.specs.mainProductsDe : plant.specs.mainProductsEn}
+                        />
+                      </dd>
+                    </div>
+                    <div className="portal-spec-item">
+                      <dt className="portal-spec-item__label">{portalCopy.specs.energyLabel}</dt>
+                      <dd className="portal-spec-item__value mono tabular-nums">
+                        <ChemText
+                          text={
+                            lang === 'de'
+                              ? plant.specs.energyIntensityDe
+                              : plant.specs.energyIntensityEn
+                          }
+                        />
+                      </dd>
+                    </div>
+                  </dl>
+
                   <p className="portal-card__desc">
                     <ChemText text={description} />
                   </p>
