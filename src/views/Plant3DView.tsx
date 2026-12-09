@@ -1,5 +1,5 @@
 import { Canvas } from '@react-three/fiber';
-import { Camera, Eye, Layers } from 'lucide-react';
+import { Camera, Eye, Layers, Maximize2, Minimize2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PLANT_MODULES, buildPlantTopology } from '../domain/plantModel';
 import { evaluateThermoPoint } from '../domain/thermodynamicsEngine';
@@ -34,6 +34,15 @@ const CAMERA_PRESET_ORDER: readonly CameraPresetId[] = [
   'carbon',
 ];
 
+type FullscreenHostElement = HTMLDivElement & {
+  webkitRequestFullscreen?: () => Promise<void> | void;
+};
+
+type FullscreenDocument = Document & {
+  webkitFullscreenElement?: Element | null;
+  webkitExitFullscreen?: () => Promise<void> | void;
+};
+
 function prefersReducedMotionInitial(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
     return false;
@@ -46,6 +55,7 @@ export function Plant3DView() {
   const { inputs, output, reactorMode, reactorTempC, setReactorMode, setReactorTempC, updateInput } =
     useSimulation();
   const [webglSupport] = useState(() => detectWebGLSupport());
+  const stagePanelRef = useRef<HTMLDivElement | null>(null);
   const canvasWrapRef = useRef<HTMLDivElement | null>(null);
 
   const [selectedModuleId, setSelectedModuleId] = useState<PlantModuleId | null>(null);
@@ -53,6 +63,7 @@ export function Plant3DView() {
   const [cameraPreset, setCameraPreset] = useState<CameraPresetId>('overview');
   const [cameraTrigger, setCameraTrigger] = useState(0);
   const [isXRay, setIsXRay] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [isPlaying, setIsPlaying] = useState(() => !prefersReducedMotionInitial());
   const [activeLayers, setActiveLayers] = useState<Record<StreamId, boolean>>(() => ({
     ...DEFAULT_ACTIVE_LAYERS,
@@ -81,6 +92,56 @@ export function Plant3DView() {
     return () => {
       registry.disposeAll();
     };
+  }, []);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+
+    const handleFullscreenChange = () => {
+      const doc = document as FullscreenDocument;
+      const fsElement = doc.fullscreenElement ?? doc.webkitFullscreenElement ?? null;
+      const active = stagePanelRef.current !== null && fsElement === stagePanelRef.current;
+      setIsFullscreen(active);
+
+      if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+        window.requestAnimationFrame(() => {
+          window.dispatchEvent(new Event('resize'));
+        });
+      }
+    };
+
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+      document.removeEventListener('webkitfullscreenchange', handleFullscreenChange);
+    };
+  }, []);
+
+  const handleToggleFullscreen = useCallback(() => {
+    if (typeof document === 'undefined') return;
+    const doc = document as FullscreenDocument;
+    const host = stagePanelRef.current as FullscreenHostElement | null;
+    if (!host) return;
+
+    const fsElement = doc.fullscreenElement ?? doc.webkitFullscreenElement ?? null;
+    try {
+      if (fsElement) {
+        if (typeof doc.exitFullscreen === 'function') {
+          void Promise.resolve(doc.exitFullscreen()).catch(() => {});
+        } else if (typeof doc.webkitExitFullscreen === 'function') {
+          void Promise.resolve(doc.webkitExitFullscreen()).catch(() => {});
+        }
+        return;
+      }
+      if (typeof host.requestFullscreen === 'function') {
+        void Promise.resolve(host.requestFullscreen()).catch(() => {});
+      } else if (typeof host.webkitRequestFullscreen === 'function') {
+        void Promise.resolve(host.webkitRequestFullscreen()).catch(() => {});
+      }
+    } catch {
+      // Ignore fullscreen denial errors
+    }
   }, []);
 
   const handleSelectCameraPreset = useCallback((id: CameraPresetId) => {
@@ -144,7 +205,10 @@ export function Plant3DView() {
         <span className="reference-badge">{copy.badge}</span>
       </div>
 
-      <div className="panel plant3d-stage-panel">
+      <div
+        ref={stagePanelRef}
+        className={`panel plant3d-stage-panel ${isFullscreen ? 'plant3d-stage-panel--fullscreen' : ''}`}
+      >
         {/* Top 3D Controls Bar: Reactor Mode, Camera Presets, X-Ray Toggle */}
         <div className="plant3d-controls-bar">
           <div className="plant3d-controls-row">
@@ -280,6 +344,32 @@ export function Plant3DView() {
                   lang={lang}
                   t={t}
                 />
+
+                <button
+                  type="button"
+                  className="plant3d-fullscreen-btn"
+                  data-testid="plant3d-fullscreen-toggle"
+                  aria-pressed={isFullscreen}
+                  aria-label={
+                    isFullscreen
+                      ? copy.controls.fullscreenExitLabel
+                      : copy.controls.fullscreenEnterLabel
+                  }
+                  title={
+                    isFullscreen
+                      ? copy.controls.fullscreenExitLabel
+                      : copy.controls.fullscreenEnterLabel
+                  }
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onWheel={(e) => e.stopPropagation()}
+                  onClick={handleToggleFullscreen}
+                >
+                  {isFullscreen ? (
+                    <Minimize2 size={15} aria-hidden="true" />
+                  ) : (
+                    <Maximize2 size={15} aria-hidden="true" />
+                  )}
+                </button>
               </div>
 
               {hasInspectorSelection && (

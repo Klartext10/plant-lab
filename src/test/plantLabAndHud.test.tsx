@@ -1,7 +1,12 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
-import { clampHudPosition } from '../components/plant3d/plant3dLayout';
+import {
+  clampHudPosition,
+  computeClampedFlightStep,
+  normalizeFlightKey,
+  shouldIgnoreFlightKeyEvent,
+} from '../components/plant3d/plant3dLayout';
 import { PLANTS } from '../data/plants';
 import { buildBoschTabPath, resolveRouteFromLocation } from '../state/routing';
 
@@ -159,4 +164,84 @@ describe('Plant Lab Portal & Flexible Floating 3D HUD', () => {
     fireEvent.click(reopenBtn);
     expect(screen.getByTestId('plant3d-regime-hud')).toBeInTheDocument();
   });
+
+  it('validates free-fly clamping, input focus guards, fullscreen container toggle, and DE/EN fly hints', async () => {
+    // 1. Key normalization & form-element focus guard
+    expect(normalizeFlightKey('ArrowUp')).toBe('ArrowUp');
+    expect(normalizeFlightKey('ArrowDown')).toBe('ArrowDown');
+    expect(normalizeFlightKey('ArrowLeft')).toBe('ArrowLeft');
+    expect(normalizeFlightKey('ArrowRight')).toBe('ArrowRight');
+    expect(normalizeFlightKey('PageUp')).toBe('PageUp');
+    expect(normalizeFlightKey('e', 'KeyE')).toBe('KeyE');
+    expect(normalizeFlightKey('q', 'KeyQ')).toBe('KeyQ');
+    expect(normalizeFlightKey('Enter')).toBeNull();
+
+    const inputEl = document.createElement('input');
+    const selectEl = document.createElement('select');
+    const textareaEl = document.createElement('textarea');
+    const divEl = document.createElement('div');
+    expect(shouldIgnoreFlightKeyEvent(inputEl)).toBe(true);
+    expect(shouldIgnoreFlightKeyEvent(selectEl)).toBe(true);
+    expect(shouldIgnoreFlightKeyEvent(textareaEl)).toBe(true);
+    expect(shouldIgnoreFlightKeyEvent(divEl)).toBe(false);
+
+    // 2. Clamped step shifts both camera & target equally without sinking below plant floor
+    const safeMove = computeClampedFlightStep([0, 5, 10], [0, 1, 0], [1, -0.5, -2]);
+    expect(safeMove.appliedDelta).toEqual([1, -0.5, -2]);
+    expect(safeMove.camera).toEqual([1, 4.5, 8]);
+    expect(safeMove.target).toEqual([1, 0.5, -2]);
+
+    const floorClamp = computeClampedFlightStep([0, 1.0, 10], [0, 1.0, 0], [0, -5, 0]);
+    expect(floorClamp.camera[1]).toBe(0.75);
+    expect(floorClamp.target[1]).toBe(0.75);
+
+    // 3. Fullscreen container toggle & fly hint in /bosch/3d-simulation
+    window.history.replaceState({}, '', '/bosch/3d-simulation');
+    render(<App />);
+
+    const view = await screen.findByTestId('plant3d-view', undefined, { timeout: 5000 });
+    expect(view).toHaveTextContent(/Pfeiltasten: Fliegen/i);
+
+    const stagePanel = view.querySelector('.plant3d-stage-panel') as HTMLDivElement;
+    const reqFs = vi.fn().mockImplementation(() => {
+      Object.defineProperty(document, 'fullscreenElement', {
+        configurable: true,
+        value: stagePanel,
+      });
+      document.dispatchEvent(new Event('fullscreenchange'));
+      return Promise.resolve();
+    });
+    const exitFs = vi.fn().mockImplementation(() => {
+      Object.defineProperty(document, 'fullscreenElement', {
+        configurable: true,
+        value: null,
+      });
+      document.dispatchEvent(new Event('fullscreenchange'));
+      return Promise.resolve();
+    });
+
+    stagePanel.requestFullscreen = reqFs;
+    Object.defineProperty(document, 'exitFullscreen', {
+      configurable: true,
+      value: exitFs,
+    });
+
+    const fsBtn = screen.getByTestId('plant3d-fullscreen-toggle');
+    expect(fsBtn).toHaveAttribute('aria-pressed', 'false');
+    expect(fsBtn).toHaveAttribute('title', 'Vollbild');
+
+    fireEvent.click(fsBtn);
+    expect(reqFs).toHaveBeenCalledTimes(1);
+    expect(fsBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(fsBtn).toHaveAttribute('title', 'Vollbild beenden');
+
+    fireEvent.click(fsBtn);
+    expect(exitFs).toHaveBeenCalledTimes(1);
+    expect(fsBtn).toHaveAttribute('aria-pressed', 'false');
+
+    fireEvent.click(screen.getByTestId('lang-en'));
+    expect(view).toHaveTextContent(/Arrow keys: Fly/i);
+    expect(fsBtn).toHaveAttribute('title', 'Exit fullscreen'.replace('Exit fullscreen', 'Fullscreen'));
+  });
 });
+

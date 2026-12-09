@@ -44,7 +44,10 @@ export const plant3dEn: Plant3DTranslations = {
     xrayLabel: 'X-Ray / Cutaway',
     xrayActiveLabel: 'X-Ray active',
     modulesBarLabel: 'Inspect 3D modules directly',
-    orbitHint: 'Drag: Orbit · Scroll: Zoom · Right-drag: Pan · Click module or valve: Details',
+    orbitHint:
+      'Drag: Orbit · Scroll: Zoom · Right-drag: Pan · Arrow keys: Fly (Shift: Fast, E/Q: Elevation) · Click module or valve: Details',
+    fullscreenEnterLabel: 'Fullscreen',
+    fullscreenExitLabel: 'Exit fullscreen',
   },
   camera: {
     overview: 'Overview',

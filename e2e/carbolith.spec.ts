@@ -979,6 +979,49 @@ test.describe('CARBOLITH Workbench E2E', () => {
     await reopenBtn.click();
     await expect(hud).toBeVisible();
 
+    // 6b. Fullscreen toggle top-right, inspector non-overlap, fly hint & arrow-key scroll guard
+    const fsBtn = page.getByTestId('plant3d-fullscreen-toggle');
+    await expect(fsBtn).toBeVisible();
+    await expect(fsBtn).toHaveAttribute('title', /Vollbild|Fullscreen/);
+    await expect(page.getByTestId('plant3d-view')).toContainText(/Pfeiltasten: Fliegen/);
+
+    // Check inspector sits below fullscreen button on desktop without overlap
+    await page.getByTestId('plant3d-unit-btn-bosch-reactor').click();
+    const insp = page.getByTestId('plant3d-inspector');
+    await expect(insp).toBeVisible();
+    const fsBox = await fsBtn.boundingBox();
+    const inspBox = await insp.boundingBox();
+    if ((page.viewportSize()?.width ?? 0) >= 768 && fsBox && inspBox) {
+      expect(fsBox.y + fsBox.height).toBeLessThanOrEqual(inspBox.y);
+    }
+    await page.getByTestId('plant3d-inspector-close').click();
+
+    // Blur focused buttons and verify ArrowUp / ArrowRight / KeyE fly without scrolling page
+    await page.evaluate(() => {
+      if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
+      }
+    });
+    const scrollBefore = await page.evaluate(() => window.scrollY);
+    await page.keyboard.down('ArrowUp');
+    await page.keyboard.down('ArrowRight');
+    await page.keyboard.down('KeyE');
+    await page.waitForTimeout(180);
+    await page.keyboard.up('ArrowUp');
+    await page.keyboard.up('ArrowRight');
+    await page.keyboard.up('KeyE');
+    const scrollAfter = await page.evaluate(() => window.scrollY);
+    expect(scrollAfter).toBe(scrollBefore);
+
+    // Focusing CO₂ slider preserves normal ArrowRight slider adjustment
+    const co2Slider = page.getByTestId('plant3d-input-co2');
+    await co2Slider.scrollIntoViewIfNeeded();
+    await co2Slider.focus();
+    const co2Before = Number(await co2Slider.inputValue());
+    await page.keyboard.press('ArrowRight');
+    const co2After = Number(await co2Slider.inputValue());
+    expect(co2After).toBeGreaterThan(co2Before);
+
     // 7. Return to Plant Lab portal via "← Plant Lab" nav back-link
     const backLink = page.getByTestId('nav-back-plant-lab');
     await backLink.scrollIntoViewIfNeeded();
@@ -988,5 +1031,6 @@ test.describe('CARBOLITH Workbench E2E', () => {
     await expect(page.locator('canvas')).toHaveCount(0);
   });
 });
+
 
 

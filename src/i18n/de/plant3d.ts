@@ -44,7 +44,10 @@ export const plant3dDe: Plant3DTranslations = {
     xrayLabel: 'X-Ray / Schnittansicht',
     xrayActiveLabel: 'X-Ray aktiv',
     modulesBarLabel: '3D-Module direkt inspizieren',
-    orbitHint: 'Ziehen: Drehen · Scrollen: Zoom · Rechtsklick: Schwenken · Klick auf Modul oder Ventil: Details',
+    orbitHint:
+      'Ziehen: Drehen · Scrollen: Zoom · Rechtsklick: Schwenken · Pfeiltasten: Fliegen (Shift: Schnell, E/Q: Höhe) · Klick auf Modul oder Ventil: Details',
+    fullscreenEnterLabel: 'Vollbild',
+    fullscreenExitLabel: 'Vollbild beenden',
   },
   camera: {
     overview: 'Gesamtansicht',

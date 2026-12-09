@@ -446,6 +446,8 @@ export interface Plant3DTranslations {
     xrayActiveLabel: string;
     modulesBarLabel: string;
     orbitHint: string;
+    fullscreenEnterLabel: string;
+    fullscreenExitLabel: string;
   };
   camera: {
     overview: string;

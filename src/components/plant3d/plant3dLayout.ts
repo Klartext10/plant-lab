@@ -595,4 +595,103 @@ export function clampHudPosition(pos: HudPosition, bounds: HudBounds): HudPositi
   };
 }
 
+export const CAMERA_FLY_BOUNDS = {
+  minX: -18,
+  maxX: 18,
+  minY: 0.75,
+  maxY: 16,
+  minZ: -16,
+  maxZ: 18,
+  minTargetY: 0.1,
+  baseSpeed: 7.5,
+  boostMultiplier: 2.1,
+  verticalSpeed: 5.5,
+  dampingRate: 9.0,
+} as const;
+
+export type FlightKeyId =
+  | 'ArrowUp'
+  | 'ArrowDown'
+  | 'ArrowLeft'
+  | 'ArrowRight'
+  | 'PageUp'
+  | 'PageDown'
+  | 'KeyE'
+  | 'KeyQ';
+
+export function normalizeFlightKey(key: string, code?: string): FlightKeyId | null {
+  if (
+    key === 'ArrowUp' ||
+    key === 'ArrowDown' ||
+    key === 'ArrowLeft' ||
+    key === 'ArrowRight' ||
+    key === 'PageUp' ||
+    key === 'PageDown'
+  ) {
+    return key;
+  }
+  if (code === 'KeyE' || key === 'e' || key === 'E') {
+    return 'KeyE';
+  }
+  if (code === 'KeyQ' || key === 'q' || key === 'Q') {
+    return 'KeyQ';
+  }
+  return null;
+}
+
+export function shouldIgnoreFlightKeyEvent(target: EventTarget | null): boolean {
+  if (!target || typeof (target as { tagName?: unknown }).tagName !== 'string') {
+    return false;
+  }
+  const el = target as HTMLElement;
+  const tag = el.tagName.toUpperCase();
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable) {
+    return true;
+  }
+  if (typeof el.closest === 'function') {
+    if (
+      el.closest(
+        '[data-testid="plant3d-hud-drag-handle"], [role="tablist"], [role="radiogroup"], [role="slider"]',
+      )
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function computeClampedFlightStep(
+  cameraPos: Vec3Tuple,
+  targetPos: Vec3Tuple,
+  rawDelta: Vec3Tuple,
+): { camera: Vec3Tuple; target: Vec3Tuple; appliedDelta: Vec3Tuple } {
+  const minDx = Math.max(CAMERA_FLY_BOUNDS.minX - cameraPos[0], CAMERA_FLY_BOUNDS.minX - targetPos[0]);
+  const maxDx = Math.min(CAMERA_FLY_BOUNDS.maxX - cameraPos[0], CAMERA_FLY_BOUNDS.maxX - targetPos[0]);
+
+  const minDy = Math.max(
+    CAMERA_FLY_BOUNDS.minY - cameraPos[1],
+    CAMERA_FLY_BOUNDS.minTargetY - targetPos[1],
+  );
+  const maxDy = CAMERA_FLY_BOUNDS.maxY - cameraPos[1];
+
+  const minDz = Math.max(CAMERA_FLY_BOUNDS.minZ - cameraPos[2], CAMERA_FLY_BOUNDS.minZ - targetPos[2]);
+  const maxDz = Math.min(CAMERA_FLY_BOUNDS.maxZ - cameraPos[2], CAMERA_FLY_BOUNDS.maxZ - targetPos[2]);
+
+  const clampAxis = (val: number, lo: number, hi: number): number => {
+    if (lo > hi) return 0;
+    return Math.min(hi, Math.max(lo, val));
+  };
+
+  const dx = clampAxis(rawDelta[0], minDx, maxDx);
+  const dy = clampAxis(rawDelta[1], minDy, maxDy);
+  const dz = clampAxis(rawDelta[2], minDz, maxDz);
+
+  return {
+    camera: [cameraPos[0] + dx, cameraPos[1] + dy, cameraPos[2] + dz],
+    target: [targetPos[0] + dx, targetPos[1] + dy, targetPos[2] + dz],
+    appliedDelta: [dx, dy, dz],
+  };
+}
+
+
 
