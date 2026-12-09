@@ -1,6 +1,7 @@
 import type { WorkbenchTabId } from '../domain/types';
 
-export type AppRouteId = 'portal' | 'bosch';
+export type AppRouteId = 'portal' | 'bosch' | 'linde';
+export type LindeTabId = Exclude<WorkbenchTabId, 'briefing'>;
 
 export interface ResolvedAppRoute {
   route: AppRouteId;
@@ -16,8 +17,27 @@ const BOSCH_TAB_SUBPATHS: Record<WorkbenchTabId, string> = {
   briefing: '/bosch/briefing',
 };
 
+const LINDE_TAB_SUBPATHS: Record<LindeTabId, string> = {
+  'plant-explorer': '/linde',
+  'plant-3d': '/linde/3d-simulation',
+  simulator: '/linde/simulator',
+  thermodynamics: '/linde/thermodynamics',
+  comparison: '/linde/comparison',
+};
+
 export function buildBoschTabPath(tab: WorkbenchTabId): string {
   return BOSCH_TAB_SUBPATHS[tab];
+}
+
+export function buildLindeTabPath(tab: WorkbenchTabId): string {
+  if (tab === 'briefing') {
+    return LINDE_TAB_SUBPATHS['plant-explorer'];
+  }
+  return LINDE_TAB_SUBPATHS[tab];
+}
+
+export function coerceLindeTab(tab: WorkbenchTabId): LindeTabId {
+  return tab === 'briefing' ? 'plant-explorer' : tab;
 }
 
 export function resolveInitialTab(pathname?: string, search?: string): WorkbenchTabId {
@@ -43,17 +63,19 @@ export function resolveInitialTab(pathname?: string, search?: string): Workbench
     normalizedPath === '/3d-simulation' ||
     normalizedPath === '/plant-3d' ||
     normalizedPath === '/bosch/3d-simulation' ||
-    normalizedPath === '/bosch/plant-3d'
+    normalizedPath === '/bosch/plant-3d' ||
+    normalizedPath === '/linde/3d-simulation' ||
+    normalizedPath === '/linde/plant-3d'
   ) {
     return 'plant-3d';
   }
-  if (normalizedPath === '/bosch/simulator') {
+  if (normalizedPath === '/bosch/simulator' || normalizedPath === '/linde/simulator') {
     return 'simulator';
   }
-  if (normalizedPath === '/bosch/thermodynamics') {
+  if (normalizedPath === '/bosch/thermodynamics' || normalizedPath === '/linde/thermodynamics') {
     return 'thermodynamics';
   }
-  if (normalizedPath === '/bosch/comparison') {
+  if (normalizedPath === '/bosch/comparison' || normalizedPath === '/linde/comparison') {
     return 'comparison';
   }
   if (normalizedPath === '/bosch/briefing') {
@@ -68,6 +90,13 @@ export function resolveRouteFromLocation(pathname?: string, search?: string): Re
 
   const normalizedPath = rawPath.trim().replace(/\/+$/, '').toLowerCase() || '/';
   const tabParam = new URLSearchParams(rawSearch).get('tab')?.trim().toLowerCase();
+
+  if (normalizedPath === '/linde' || normalizedPath.startsWith('/linde/')) {
+    return {
+      route: 'linde',
+      tab: coerceLindeTab(resolveInitialTab(pathname, search)),
+    };
+  }
 
   if (
     tabParam === 'plant-3d' ||

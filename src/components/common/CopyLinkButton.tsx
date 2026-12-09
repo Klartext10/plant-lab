@@ -8,9 +8,11 @@ import { useWorkbench } from '../../state/WorkbenchContext';
 export interface CopyLinkButtonProps {
   testId: string;
   className?: string;
+  buildUrl?: () => string;
+  ariaLabel?: string;
 }
 
-export function CopyLinkButton({ testId, className }: CopyLinkButtonProps) {
+export function CopyLinkButton({ testId, className, buildUrl, ariaLabel }: CopyLinkButtonProps) {
   const { t } = useWorkbench();
   const { inputs, reactorTempC, operatingScenario, isEmergencyShutdown, isFlowRunning } =
     useSimulation();
@@ -26,23 +28,28 @@ export function CopyLinkButton({ testId, className }: CopyLinkButtonProps) {
   }, []);
 
   const handleCopy = useCallback(async () => {
-    const snapshot: BoschUrlStateSnapshot = {
-      inputs,
-      reactorTempC,
-      operatingScenario,
-      isEmergencyShutdown,
-      isFlowRunning,
-    };
+    let url: string;
+    if (buildUrl) {
+      url = buildUrl();
+    } else {
+      const snapshot: BoschUrlStateSnapshot = {
+        inputs,
+        reactorTempC,
+        operatingScenario,
+        isEmergencyShutdown,
+        isFlowRunning,
+      };
 
-    const url =
-      typeof window !== 'undefined'
-        ? buildShareableBoschUrl(
-            window.location.pathname,
-            snapshot,
-            window.location.search,
-            window.location.origin,
-          )
-        : buildShareableBoschUrl('/bosch', snapshot);
+      url =
+        typeof window !== 'undefined'
+          ? buildShareableBoschUrl(
+              window.location.pathname,
+              snapshot,
+              window.location.search,
+              window.location.origin,
+            )
+          : buildShareableBoschUrl('/bosch', snapshot);
+    }
 
     const ok = await copyTextToClipboard(url);
     if (ok) {
@@ -55,7 +62,7 @@ export function CopyLinkButton({ testId, className }: CopyLinkButtonProps) {
         timerRef.current = null;
       }, 2000);
     }
-  }, [inputs, isEmergencyShutdown, isFlowRunning, operatingScenario, reactorTempC]);
+  }, [buildUrl, inputs, isEmergencyShutdown, isFlowRunning, operatingScenario, reactorTempC]);
 
   return (
     <button
@@ -63,7 +70,7 @@ export function CopyLinkButton({ testId, className }: CopyLinkButtonProps) {
       className={className ? `btn ${className}` : 'btn'}
       data-testid={testId}
       data-copied={copied ? 'true' : 'false'}
-      aria-label={t.shell.header.copyLinkAriaLabel}
+      aria-label={ariaLabel ?? t.shell.header.copyLinkAriaLabel}
       onClick={handleCopy}
     >
       {copied ? (

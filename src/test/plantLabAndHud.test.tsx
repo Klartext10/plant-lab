@@ -63,7 +63,8 @@ describe('Plant Lab Portal & Flexible Floating 3D HUD', () => {
     expect(PLANTS.map((p) => p.id)).toEqual(['bosch', 'linde']);
     expect(PLANTS[0].status).toBe('active');
     expect(PLANTS[0].routePath).toBe('/bosch');
-    expect(PLANTS[1].status).toBe('planned');
+    expect(PLANTS[1].status).toBe('active');
+    expect(PLANTS[1].routePath).toBe('/linde');
 
     const asciiFormulaRe = /\b(CO2e?|H2O|H2S|H2|CH4|SO2|O2|N2|Fe3C)\b/;
     for (const plant of PLANTS) {
@@ -93,8 +94,12 @@ describe('Plant Lab Portal & Flexible Floating 3D HUD', () => {
       tab: 'plant-explorer',
     });
     expect(resolveRouteFromLocation('/linde', '')).toEqual({
-      route: 'portal',
+      route: 'linde',
       tab: 'plant-explorer',
+    });
+    expect(resolveRouteFromLocation('/linde/simulator', '')).toEqual({
+      route: 'linde',
+      tab: 'simulator',
     });
     expect(resolveRouteFromLocation('/bosch', '')).toEqual({
       route: 'bosch',
@@ -109,7 +114,7 @@ describe('Plant Lab Portal & Flexible Floating 3D HUD', () => {
     expect(buildBoschTabPath('simulator')).toBe('/bosch/simulator');
   });
 
-  it('renders Plant Lab on / with Bosch active & Linde planned, navigates to /bosch and back to /', async () => {
+  it('renders Plant Lab on / with Bosch and Linde active, navigates to /bosch and back to /', async () => {
     render(<App />);
 
     // Portal renders cleanly on / with title "Plant Lab" and zero 3D canvas
@@ -120,8 +125,8 @@ describe('Plant Lab Portal & Flexible Floating 3D HUD', () => {
     expect(screen.queryByTestId('plant-pid-svg')).not.toBeInTheDocument();
 
     expect(screen.getByTestId('portal-status-bosch')).toHaveTextContent('Aktiv');
-    expect(screen.getByTestId('portal-status-linde')).toHaveTextContent('In Planung');
-    expect(screen.getByTestId('portal-card-linde-cta')).toBeDisabled();
+    expect(screen.getByTestId('portal-status-linde')).toHaveTextContent('Aktiv');
+    expect(screen.getByTestId('portal-open-linde')).toBeEnabled();
 
     // Portal specification grids render Bosch & Linde side-by-side parameters
     const boschSpecs = screen.getByTestId('portal-specs-bosch');
@@ -130,16 +135,18 @@ describe('Plant Lab Portal & Flexible Floating 3D HUD', () => {
     expect(boschSpecs).toHaveTextContent('1–5 bar');
     expect(boschSpecs).toHaveTextContent('C(s) + H₂O-Rücklauf');
     expect(boschSpecs).toHaveTextContent('~4,6–5,0 MWh/t CO₂');
-    expect(lindeSpecs).toHaveTextContent('-196 bis -183 °C');
-    expect(lindeSpecs).toHaveTextContent('N₂(l), O₂(l), Ar');
+    expect(lindeSpecs).toHaveTextContent('+120 °C bis -196 °C');
+    expect(lindeSpecs).toHaveTextContent('1 – 200 bar');
+    expect(lindeSpecs).toHaveTextContent('Flüssigluft, LOX (O₂), LIN (N₂), Ar');
+    expect(lindeSpecs).toHaveTextContent('~0,55 – 1,40 kWh/kg Produkt');
 
     // Language & Theme toggles work cleanly on the portal
     fireEvent.click(screen.getByTestId('lang-en'));
     expect(document.documentElement.lang).toBe('en');
     expect(screen.getByTestId('portal-status-bosch')).toHaveTextContent('Active');
-    expect(screen.getByTestId('portal-status-linde')).toHaveTextContent('Planned');
+    expect(screen.getByTestId('portal-status-linde')).toHaveTextContent('Active');
     expect(boschSpecs).toHaveTextContent('C(s) + H₂O recycle');
-    expect(lindeSpecs).toHaveTextContent('-196 to -183 °C');
+    expect(lindeSpecs).toHaveTextContent('+120 °C to -196 °C');
 
     fireEvent.click(screen.getByTestId('lang-de'));
     expect(document.documentElement.lang).toBe('de');

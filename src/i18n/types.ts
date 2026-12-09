@@ -571,9 +571,12 @@ export interface Plant3DTranslations {
   };
 }
 
+import type { LindeTranslations } from './lindeTypes';
+
 export interface TranslationDictionary {
   shell: ShellTranslations;
   plantSimulator: PlantSimulatorTranslations;
   thermoMatrixBriefing: ThermoMatrixBriefingTranslations;
   plant3d: Plant3DTranslations;
+  linde: LindeTranslations;
 }

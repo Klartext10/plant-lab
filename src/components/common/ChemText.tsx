@@ -4,8 +4,8 @@ export interface ChemTextProps {
   className?: string;
 }
 
-const TOKEN_SPLIT_RE = /(CO₂|H₂O|H₂S|H₂|CH₄|SO₂|O₂|Fe₃C|C\(s\)|ΔH°₂₉₈|ΔH°|ΔG°|ΔS°)/g;
-const EXACT_TOKEN_RE = /^(CO₂|H₂O|H₂S|H₂|CH₄|SO₂|O₂|Fe₃C|C\(s\)|ΔH°₂₉₈|ΔH°|ΔG°|ΔS°)$/;
+const TOKEN_SPLIT_RE = /(CO₂|H₂O|H₂S|H₂|N₂|CH₄|SO₂|O₂|Fe₃C|C\(s\)|ΔH°₂₉₈|ΔH°|ΔG°|ΔS°)/g;
+const EXACT_TOKEN_RE = /^(CO₂|H₂O|H₂S|H₂|N₂|CH₄|SO₂|O₂|Fe₃C|C\(s\)|ΔH°₂₉₈|ΔH°|ΔG°|ΔS°)$/;
 
 function normalizeChemicalNotation(raw: string): string {
   return raw
@@ -13,6 +13,7 @@ function normalizeChemicalNotation(raw: string): string {
     .replace(/\bH2O\b/g, 'H₂O')
     .replace(/\bH2S\b/g, 'H₂S')
     .replace(/\bH2\b/g, 'H₂')
+    .replace(/\bN2\b/g, 'N₂')
     .replace(/\bCH4\b/g, 'CH₄')
     .replace(/\bSO2\b/g, 'SO₂')
     .replace(/\bO2\b/g, 'O₂')

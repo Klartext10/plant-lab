@@ -6,7 +6,7 @@ import { ChemText } from '../components/common/ChemText';
 import '../components/portal/portal.css';
 
 export function PlantLabPortalView() {
-  const { lang, setLang, theme, toggleTheme, navigateToBosch, t } = useWorkbench();
+  const { lang, setLang, theme, toggleTheme, navigateToBosch, navigateToLinde, t } = useWorkbench();
   const portalCopy = t.shell.portal;
 
   const deButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -38,6 +38,10 @@ export function PlantLabPortalView() {
     }
     if (plant.id === 'bosch') {
       navigateToBosch('plant-explorer');
+      return;
+    }
+    if (plant.id === 'linde') {
+      navigateToLinde('plant-explorer');
     }
   };
 

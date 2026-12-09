@@ -13,10 +13,14 @@ import { en } from '../i18n/en';
 import type { TranslationDictionary } from '../i18n/types';
 import {
   buildBoschTabPath,
+  buildLindeTabPath,
+  coerceLindeTab,
   resolveInitialTab,
   resolveRouteFromLocation,
   type AppRouteId,
+  type LindeTabId,
 } from './routing';
+import { LINDE_URL_PARAM_KEYS } from './lindeUrlConfig';
 import { BOSCH_URL_PARAM_KEYS } from './urlConfig';
 
 export { resolveInitialTab };
@@ -70,6 +74,17 @@ function buildUrlWithPreservedParams(targetPath: string): string {
     for (const key of BOSCH_URL_PARAM_KEYS) {
       params.delete(key);
     }
+    for (const key of LINDE_URL_PARAM_KEYS) {
+      params.delete(key);
+    }
+  } else if (targetPath.startsWith('/bosch')) {
+    for (const key of LINDE_URL_PARAM_KEYS) {
+      params.delete(key);
+    }
+  } else if (targetPath.startsWith('/linde')) {
+    for (const key of BOSCH_URL_PARAM_KEYS) {
+      params.delete(key);
+    }
   }
   const qs = params.toString();
   return qs ? `${targetPath}?${qs}` : targetPath;
@@ -90,6 +105,7 @@ export interface WorkbenchContextValue {
   setActiveTab: (tab: WorkbenchTabId) => void;
   navigateToPortal: () => void;
   navigateToBosch: (tab?: WorkbenchTabId) => void;
+  navigateToLinde: (tab?: LindeTabId) => void;
   lang: Language;
   setLang: (lang: Language) => void;
   theme: ThemeMode;
@@ -123,9 +139,14 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.lang = lang;
-    document.title = activeRoute === 'portal' ? t.shell.portal.htmlTitle : t.shell.meta.htmlTitle;
+    document.title =
+      activeRoute === 'portal'
+        ? t.shell.portal.htmlTitle
+        : activeRoute === 'linde'
+          ? t.linde.meta.htmlTitle
+          : t.shell.meta.htmlTitle;
     safeSetStorage(LANG_STORAGE_KEY, lang);
-  }, [activeRoute, lang, t.shell.meta.htmlTitle, t.shell.portal.htmlTitle]);
+  }, [activeRoute, lang, t.linde.meta.htmlTitle, t.shell.meta.htmlTitle, t.shell.portal.htmlTitle]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -133,11 +154,21 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     safeSetStorage(THEME_STORAGE_KEY, theme);
   }, [theme]);
 
-  const setActiveTab = useCallback((tab: WorkbenchTabId) => {
-    setActiveRoute('bosch');
-    setActiveTabState(tab);
-    pushAppUrl(buildBoschTabPath(tab));
-  }, []);
+  const setActiveTab = useCallback(
+    (tab: WorkbenchTabId) => {
+      if (activeRoute === 'linde') {
+        const nextTab = coerceLindeTab(tab);
+        setActiveRoute('linde');
+        setActiveTabState(nextTab);
+        pushAppUrl(buildLindeTabPath(nextTab));
+        return;
+      }
+      setActiveRoute('bosch');
+      setActiveTabState(tab);
+      pushAppUrl(buildBoschTabPath(tab));
+    },
+    [activeRoute],
+  );
 
   const navigateToPortal = useCallback(() => {
     setActiveRoute('portal');
@@ -148,6 +179,13 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     setActiveRoute('bosch');
     setActiveTabState(tab);
     pushAppUrl(buildBoschTabPath(tab));
+  }, []);
+
+  const navigateToLinde = useCallback((tab: LindeTabId = 'plant-explorer') => {
+    const nextTab = coerceLindeTab(tab);
+    setActiveRoute('linde');
+    setActiveTabState(nextTab);
+    pushAppUrl(buildLindeTabPath(nextTab));
   }, []);
 
   const toggleTheme = useCallback(() => {
@@ -161,6 +199,7 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
       setActiveTab,
       navigateToPortal,
       navigateToBosch,
+      navigateToLinde,
       lang,
       setLang,
       theme,
@@ -174,6 +213,7 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
       setActiveTab,
       navigateToPortal,
       navigateToBosch,
+      navigateToLinde,
       lang,
       theme,
       toggleTheme,
