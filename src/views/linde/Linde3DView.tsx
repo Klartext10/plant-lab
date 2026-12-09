@@ -1,6 +1,7 @@
 import { Canvas } from '@react-three/fiber';
 import { Camera, Eye, Layers, Thermometer } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import * as THREE from 'three';
 import { ChemText } from '../../components/common/ChemText';
 import { MetricCard } from '../../components/common/MetricCard';
 import { Linde3DControls } from '../../components/linde3d/Linde3DControls';
@@ -408,6 +409,11 @@ export function Linde3DView() {
                         aria-label={copy.stage.canvasAriaLabel}
                         dpr={qualityPreset.dpr}
                         shadows={qualityPreset.enableShadows}
+                        gl={{
+                          antialias: true,
+                          toneMapping: THREE.ACESFilmicToneMapping,
+                          toneMappingExposure: 1.18,
+                        }}
                         camera={{
                           position: [...LINDE_CAMERA_PRESETS.overview.position],
                           fov: 45,
@@ -435,6 +441,7 @@ export function Linde3DView() {
                           isXRay={isXRay}
                           isThermography={isThermography}
                           graphicsQuality={graphicsQuality}
+                          theme={theme}
                           palette={palette}
                         />
                       </Canvas>

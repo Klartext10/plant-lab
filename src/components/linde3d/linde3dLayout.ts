@@ -1,5 +1,5 @@
 import type { LindeModuleId, LindeStreamId } from '../../domain/lindePlantModel';
-import type { ValveActuatorType, ValveState } from '../../domain/types';
+import type { ThemeMode, ValveActuatorType, ValveState } from '../../domain/types';
 import {
   DEFAULT_CAMERA_FLY_BOUNDS,
   GRAPHICS_QUALITY_PRESETS,
@@ -13,6 +13,48 @@ import type { LindeOperatingScenarioId, LindeProcessMode } from '../../utils/lin
 import type { Plant3DThemePalette } from '../plant3d/themePalette3d';
 
 export { GRAPHICS_QUALITY_PRESETS, type GraphicsQuality };
+
+export interface LindeMaterialPalette {
+  padBase: string;
+  padCurb: string;
+  skidDeck: string;
+  skidRim: string;
+  steelHousing: string;
+  steelLight: string;
+  coldboxCladding: string;
+  coldboxFrame: string;
+  cryoTankOuter: string;
+}
+
+const DARK_LINDE_MATERIAL_PALETTE: LindeMaterialPalette = {
+  padBase: '#263244',
+  padCurb: '#475569',
+  skidDeck: '#334155',
+  skidRim: '#64748b',
+  steelHousing: '#64748b',
+  steelLight: '#94a3b8',
+  coldboxCladding: '#7c8fa6',
+  coldboxFrame: '#cbd5e1',
+  cryoTankOuter: '#e2e8f0',
+};
+
+const LIGHT_LINDE_MATERIAL_PALETTE: LindeMaterialPalette = {
+  padBase: '#cbd5e1',
+  padCurb: '#94a3b8',
+  skidDeck: '#dbe4ef',
+  skidRim: '#94a3b8',
+  steelHousing: '#94a3b8',
+  steelLight: '#cbd5e1',
+  coldboxCladding: '#cbd5e1',
+  coldboxFrame: '#64748b',
+  cryoTankOuter: '#f8fafc',
+};
+
+export function resolveLindeMaterialPalette(theme: ThemeMode = 'dark'): LindeMaterialPalette {
+  return theme === 'light'
+    ? { ...LIGHT_LINDE_MATERIAL_PALETTE }
+    : { ...DARK_LINDE_MATERIAL_PALETTE };
+}
 
 export type LindeCameraPresetId = 'overview' | 'compressor' | 'coldbox' | 'cryotanks';
 
@@ -358,9 +400,9 @@ export function buildLindePipeRoutes3D(mode: LindeProcessMode): LindePipeRoute3D
       radius: 0.068,
       visibleInModes: ['simple-linde', 'double-linde'],
       points: [
-        [-5.55, 1.15, 1.5],
+        [-5.62, 1.15, 1.5],
         [-4.9, 1.15, 1.5],
-        [-4.15, 1.15, 1.5],
+        [-4.12, 1.15, 1.5],
       ],
     },
     {
@@ -370,9 +412,9 @@ export function buildLindePipeRoutes3D(mode: LindeProcessMode): LindePipeRoute3D
       radius: 0.06,
       visibleInModes: ['simple-linde', 'double-linde'],
       points: [
-        [-2.45, 1.25, 1.5],
+        [-2.42, 1.25, 1.5],
         [-2.1, 1.25, 1.5],
-        [-1.35, 1.25, 1.5],
+        [-1.32, 1.25, 1.5],
       ],
     },
     {
@@ -382,10 +424,10 @@ export function buildLindePipeRoutes3D(mode: LindeProcessMode): LindePipeRoute3D
       radius: 0.056,
       visibleInModes: ['simple-linde', 'double-linde'],
       points: [
-        [-0.25, 1.45, 1.5],
+        [-0.02, 1.25, 1.5],
         [0.55, 1.45, 0.5],
-        [1.15, 1.45, -0.35],
-        [1.55, 2.7, -0.5],
+        [0.92, 1.45, -0.35],
+        [1.52, 2.6, -0.5],
       ],
     },
     {
@@ -422,9 +464,10 @@ export function buildLindePipeRoutes3D(mode: LindeProcessMode): LindePipeRoute3D
       points: [
         [2.35, 4.45, -0.5],
         [1.85, 4.45, -0.5],
-        [1.55, 3.35, -0.5],
-        [1.15, 2.4, -0.85],
-        [-0.8, 2.4, -0.85],
+        [1.52, 3.25, -0.5],
+        [0.92, 2.25, -0.35],
+        [-0.32, 2.25, 0.85],
+        [-0.32, 1.52, 1.15],
       ],
     },
     {
@@ -434,9 +477,9 @@ export function buildLindePipeRoutes3D(mode: LindeProcessMode): LindePipeRoute3D
       radius: 0.054,
       visibleInModes: ['simple-linde', 'double-linde'],
       points: [
-        [2.65, 1.1, 0.2],
+        [2.65, 1.1, 0.05],
         [3.9, 1.1, 0.9],
-        [4.75, 1.1, 1.15],
+        [4.3, 1.1, 1.08],
       ],
     },
     {
@@ -446,10 +489,10 @@ export function buildLindePipeRoutes3D(mode: LindeProcessMode): LindePipeRoute3D
       radius: 0.052,
       visibleInModes: ['double-linde'],
       points: [
-        [2.65, 4.15, -0.5],
-        [3.7, 4.15, -0.5],
-        [4.25, 1.55, -0.55],
-        [4.75, 1.55, -0.55],
+        [2.65, 3.85, -0.5],
+        [3.7, 3.85, -0.5],
+        [4.22, 1.55, -0.42],
+        [4.35, 1.55, -0.42],
       ],
     },
   ];

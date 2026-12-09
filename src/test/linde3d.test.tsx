@@ -5,6 +5,7 @@ import {
   DEFAULT_LINDE_ACTIVE_LAYERS,
   LINDE_VALVES_3D,
   buildLindePipeRoutes3D,
+  resolveLindeMaterialPalette,
   resolveLindeValveStates,
 } from '../components/linde3d/linde3dLayout';
 import {
@@ -60,7 +61,15 @@ describe('Plant Lab Linde Phase 2: 3D Cryo Plant, Tour, Fault Presets & Thermogr
 
     expect(LINDE_VALVES_3D.map((v) => v.id)).toEqual([...ALL_LINDE_VALVE_IDS]);
     expect(buildLindePipeRoutes3D('simple-linde')).toHaveLength(7);
-    expect(buildLindePipeRoutes3D('double-linde')).toHaveLength(8);
+    const doubleRoutes = buildLindePipeRoutes3D('double-linde');
+    expect(doubleRoutes).toHaveLength(8);
+    const returnPipe = doubleRoutes.find((r) => r.id === 'pipe-cold-return-gas');
+    expect(returnPipe?.points[returnPipe.points.length - 1]).toEqual([-0.32, 1.52, 1.15]);
+
+    const darkMat = resolveLindeMaterialPalette('dark');
+    expect(darkMat.coldboxCladding).toBe('#7c8fa6');
+    expect(darkMat.steelHousing).toBe('#64748b');
+    expect(darkMat.padBase).toBe('#263244');
 
     const optimalValves = resolveLindeValveStates({
       mode: 'double-linde',
