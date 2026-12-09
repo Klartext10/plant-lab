@@ -1,0 +1,96 @@
+:root {
+  --font-sans: 'IBM Plex Sans', 'Liberation Sans', 'DejaVu Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Liberation Mono', 'DejaVu Sans Mono', ui-monospace, monospace;
+
+  --rail-width: 248px;
+  --header-height: 60px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --touch-min: 44px;
+}
+
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg-canvas: #0b0f14;
+  --bg-surface-1: #111720;
+  --bg-surface-2: #18202c;
+  --bg-surface-3: #1f2937;
+  --bg-header: rgba(11, 15, 20, 0.94);
+
+  --border-subtle: #263244;
+  --border-strong: #52657d;
+
+  --text-primary: #eef3f8;
+  --text-secondary: #b4c1d1;
+  --text-muted: #8797ab;
+  --text-on-accent: #071119;
+
+  --accent-primary: #22d3ee;
+  --accent-primary-hover: #67e8f9;
+  --accent-hydrogen: #34d399;
+  --accent-syngas: #2dd4bf;
+  --accent-thermal: #f59e0b;
+  --accent-carbon: #cbd5e1;
+  --accent-sabatier: #fb923c;
+  --accent-h2o: #60a5fa;
+  --accent-heat: #fb7185;
+  --accent-danger: #f87171;
+
+  --surface-primary-soft: rgba(34, 211, 238, 0.12);
+  --surface-hydrogen-soft: rgba(52, 211, 153, 0.12);
+  --surface-syngas-soft: rgba(45, 212, 191, 0.12);
+  --surface-thermal-soft: rgba(245, 158, 11, 0.12);
+  --surface-danger-soft: rgba(248, 113, 113, 0.14);
+
+  --focus-ring: #38bdf8;
+  --shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+
+  --bg-canvas: #f3f6f9;
+  --bg-surface-1: #ffffff;
+  --bg-surface-2: #eaf0f6;
+  --bg-surface-3: #dde6ef;
+  --bg-header: rgba(243, 246, 249, 0.95);
+
+  --border-subtle: #cbd5e1;
+  --border-strong: #64748b;
+
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #475569;
+  --text-on-accent: #ffffff;
+
+  --accent-primary: #075985;
+  --accent-primary-hover: #0c4a6e;
+  --accent-hydrogen: #065f46;
+  --accent-syngas: #0f766e;
+  --accent-thermal: #92400e;
+  --accent-carbon: #334155;
+  --accent-sabatier: #9a3412;
+  --accent-h2o: #1d4ed8;
+  --accent-heat: #be123c;
+  --accent-danger: #b91c1c;
+
+  --surface-primary-soft: rgba(7, 89, 133, 0.09);
+  --surface-hydrogen-soft: rgba(6, 95, 70, 0.09);
+  --surface-syngas-soft: rgba(15, 118, 110, 0.09);
+  --surface-thermal-soft: rgba(146, 64, 14, 0.09);
+  --surface-danger-soft: rgba(185, 28, 28, 0.09);
+
+  --focus-ring: #0369a1;
+  --shadow-panel: 0 1px 3px rgba(15, 23, 42, 0.08);
+}

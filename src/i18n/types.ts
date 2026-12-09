@@ -1,0 +1,393 @@
+import type {
+  CarbonProductTierId,
+  ComparisonCategoryId,
+  ComparisonCriterionId,
+  ComparisonScenarioId,
+  GridMixPresetId,
+  IndustryPresetId,
+  PlantModuleId,
+  StreamId,
+  ThermoRegimeId,
+  WorkbenchTabId,
+} from '../domain/types';
+
+export interface ShellTranslations {
+  meta: {
+    htmlTitle: string;
+    description: string;
+  };
+  brand: {
+    name: string;
+    subtitle: string;
+    referenceBadge: string;
+  };
+  header: {
+    languageGroupLabel: string;
+    langDeLabel: string;
+    langEnLabel: string;
+    themeToLightLabel: string;
+    themeToDarkLabel: string;
+    themeDarkShort: string;
+    themeLightShort: string;
+    reactorModePrefix: string;
+    reactorSingleShort: string;
+    reactorSBoschShort: string;
+  };
+  nav: {
+    ariaLabel: string;
+    tabs: Record<WorkbenchTabId, { label: string; shortLabel: string; description: string }>;
+    summaryTitle: string;
+    massBalanceBadge: string;
+  };
+  kpi: {
+    regionLabel: string;
+    co2Label: string;
+    h2Label: string;
+    carbonLabel: string;
+    h2oLabel: string;
+    powerLabel: string;
+    netStatusLabel: string;
+    perTonnePrefix: string;
+    recoveredSuffix: string;
+    statusNetSink: string;
+    statusNearBreakeven: string;
+    statusNetNegative: string;
+    goToSimulatorLabel: string;
+  };
+  common: {
+    skipToContent: string;
+    referenceModelTag: string;
+    reactorModeLabel: string;
+    singleStage: string;
+    sBoschTwoStage: string;
+    massInEqualsOut: string;
+    containersUnit: string;
+    opexPerTonneLabel: string;
+  };
+  placeholders: {
+    badge: string;
+    activePresetLabel: string;
+    liveSummaryHeading: string;
+    views: Record<WorkbenchTabId, { heading: string; intro: string; milestoneNote: string }>;
+  };
+}
+
+export interface PlantModuleCopy {
+  tag: string;
+  name: string;
+  shortName: string;
+  summary: string;
+  operatingRange: string;
+  reactionEquation: string;
+  catalystsMaterials: string;
+  engineeringNotes: string;
+  sBoschStageNotes: string;
+}
+
+export interface StreamCopy {
+  name: string;
+  shortLabel: string;
+  species: string;
+  phaseLabel: string;
+  description: string;
+}
+
+export interface PlantSimulatorTranslations {
+  plantExplorer: {
+    title: string;
+    subtitle: string;
+    badge: string;
+    toolbar: {
+      reactorModeLabel: string;
+      singleStageLabel: string;
+      singleStageShort: string;
+      sBoschLabel: string;
+      sBoschShort: string;
+      flowPlayLabel: string;
+      flowPauseLabel: string;
+      flowRunningState: string;
+      flowPausedState: string;
+      streamsFilterLabel: string;
+      allStreamsLabel: string;
+      resetSelectionLabel: string;
+    };
+    schematic: {
+      ariaLabel: string;
+      flueGasSourceLabel: string;
+      depletedGasLabel: string;
+      oxygenCoProductLabel: string;
+      carbonOutputLabel: string;
+      heatExportLabel: string;
+      stage1Label: string;
+      knockoutLabel: string;
+      stage2Label: string;
+      recycleLoopLabel: string;
+      quickSelectTitle: string;
+    };
+    inspector: {
+      title: string;
+      selectPrompt: string;
+      functionLabel: string;
+      operatingRangeLabel: string;
+      reactionLabel: string;
+      catalystsLabel: string;
+      liveFlowLabel: string;
+      connectedStreamsLabel: string;
+      engineeringRealityLabel: string;
+      sBoschDetailLabel: string;
+      stageTabs: {
+        rwgs: string;
+        knockout: string;
+        cfr: string;
+      };
+      massFlowUnit: string;
+      noFlowLabel: string;
+    };
+    modules: Record<PlantModuleId, PlantModuleCopy>;
+    streams: Record<StreamId, StreamCopy>;
+  };
+  simulator: {
+    title: string;
+    subtitle: string;
+    referenceNotice: string;
+    presetsTitle: string;
+    presets: Record<
+      IndustryPresetId,
+      {
+        name: string;
+        shortName: string;
+        flueCo2Pct: string;
+        typicalImpurities: string;
+        note: string;
+      }
+    >;
+    controls: {
+      annualCo2Label: string;
+      annualCo2Help: string;
+      electrolyzerLabel: string;
+      electrolyzerHelp: string;
+      captureTechLabel: string;
+      captureAmineLabel: string;
+      capturePsaLabel: string;
+      wasteHeatLabel: string;
+      waterRecoveryLabel: string;
+      bulkDensityLabel: string;
+      elecPriceLabel: string;
+      gridMixLabel: string;
+      gridIntensityLabel: string;
+      reactorModeLabel: string;
+      resetLabel: string;
+    };
+    gridPresets: Record<GridMixPresetId, { name: string; factorHint: string }>;
+    outputs: {
+      massBalanceTitle: string;
+      massConservationLabel: string;
+      massConservationPass: string;
+      perTonneTitle: string;
+      annualTitle: string;
+      inputLabel: string;
+      outputLabel: string;
+      co2InLabel: string;
+      h2InLabel: string;
+      carbonOutLabel: string;
+      h2oLoopLabel: string;
+      makeupWaterLabel: string;
+      carbonBulkVolLabel: string;
+      carbonTrueVolLabel: string;
+      energyTitle: string;
+      electrolyzerPowerLabel: string;
+      electrolyzerEnergyLabel: string;
+      captureElecLabel: string;
+      captureHeatLabel: string;
+      boschBopLabel: string;
+      totalElecLabel: string;
+      specificElecLabel: string;
+      sizingTitle: string;
+      sizingDisclaimer: string;
+      electrolyzerContainersLabel: string;
+      captureContainersLabel: string;
+      reactorContainersLabel: string;
+      totalContainersLabel: string;
+      footprintLabel: string;
+      containerUnit: string;
+      emissionsTitle: string;
+      elecEmissionsLabel: string;
+      thermalEmissionsLabel: string;
+      netAbatedLabel: string;
+      netAbatementPctLabel: string;
+      breakevenLabel: string;
+      netNegativeAlertTitle: string;
+      netNegativeAlertBody: string;
+      netPositiveStatus: string;
+      nearBreakevenStatus: string;
+      economicsTitle: string;
+      elecCostLabel: string;
+      heatCostLabel: string;
+      consumablesCostLabel: string;
+      totalOpexAnnualLabel: string;
+      totalOpexPerTLabel: string;
+      corridorToggleLabel: string;
+      corridorDisclaimer: string;
+      etsPriceLabel: string;
+      etsCreditLabel: string;
+      carbonTierLabel: string;
+      carbonPriceLabel: string;
+      carbonRevenueLabel: string;
+      netAfterCorridorLabel: string;
+    };
+    carbonTiers: Record<
+      CarbonProductTierId,
+      { name: string; priceRangeHint: string; qualityCaveat: string }
+    >;
+    chart: {
+      title: string;
+      massInOutSubtitle: string;
+      energyBreakdownSubtitle: string;
+      legendCo2: string;
+      legendH2: string;
+      legendCarbon: string;
+      legendH2o: string;
+      legendElec: string;
+    };
+  };
+}
+
+export interface ThermoMatrixBriefingTranslations {
+  thermo: {
+    title: string;
+    subtitle: string;
+    controls: {
+      modeLabel: string;
+      modeOverall: string;
+      modeSubreactions: string;
+      plotModeLabel: string;
+      plotFate: string;
+      plotGibbs: string;
+      pressureLabel: string;
+      pressure1Bar: string;
+      pressure5Bar: string;
+      equilibriumModeLabel: string;
+      eqBoschSelective: string;
+      eqFullCho: string;
+      eqSBosch: string;
+      tempLabel: string;
+      jump400Label: string;
+      jump580Label: string;
+      jump760Label: string;
+    };
+    equations: {
+      overallTitle: string;
+      overallGasLabel: string;
+      overallLiquidLabel: string;
+      overallGasEq: string;
+      overallLiquidEq: string;
+      overallNote: string;
+      subReactionsTitle: string;
+      hessCheckLabel: string;
+      hessCheckNote: string;
+      reactions: Record<
+        'boschGas' | 'rwgs' | 'coHyd' | 'boudouard' | 'sabatier',
+        { name: string; equation: string; enthalpyLabel: string; tag: string; note: string }
+      >;
+    };
+    chart: {
+      fateTitle: string;
+      gibbsTitle: string;
+      xAxisLabel: string;
+      yAxisPctLabel: string;
+      yAxisGibbsLabel: string;
+      kineticsStripTitle: string;
+      cSolidSeries: string;
+      ch4Series: string;
+      coSeries: string;
+      kineticsSeries: string;
+      cokingRiskSeries: string;
+      zeroLineLabel: string;
+      optimalWindowLabel: string;
+      sabatierZoneLabel: string;
+      rwgsZoneLabel: string;
+      crossoverLabel: string;
+    };
+    regimes: Record<ThermoRegimeId, { badge: string; summary: string }>;
+    catalysts: {
+      title: string;
+      sBoschAdvantageTitle: string;
+      sBoschAdvantageBody: string;
+      items: Record<
+        'fe' | 'ni' | 'co' | 'ru',
+        { symbol: string; name: string; role: string; limitation: string }
+      >;
+    };
+    readouts: {
+      tempLabel: string;
+      dGLabel: string;
+      dHLabel: string;
+      logKpLabel: string;
+      cYieldLabel: string;
+      ch4Label: string;
+      coLabel: string;
+      kineticsLabel: string;
+      cokingLabel: string;
+    };
+  };
+  comparison: {
+    title: string;
+    subtitle: string;
+    filters: {
+      categoryLabel: string;
+      all: string;
+      permanence: string;
+      energy: string;
+      process: string;
+      economics: string;
+      scenarioLabel: string;
+    };
+    scenarios: Record<ComparisonScenarioId, { label: string; takeaway: string }>;
+    columns: {
+      criterion: string;
+      bosch: string;
+      ccs: string;
+      sabatier: string;
+      notesLabel: string;
+    };
+    rows: Record<
+      ComparisonCriterionId,
+      {
+        category: Exclude<ComparisonCategoryId, 'all'>;
+        criterion: string;
+        bosch: string;
+        ccs: string;
+        sabatier: string;
+        detailNote: string;
+      }
+    >;
+  };
+  briefing: {
+    title: string;
+    subtitle: string;
+    disclaimerTitle: string;
+    disclaimerBody: string;
+    audiences: Record<
+      'operators' | 'engineers' | 'investors',
+      {
+        tabLabel: string;
+        headline: string;
+        summary: string;
+        points: readonly [string, string, string, string];
+      }
+    >;
+    honestySectionTitle: string;
+    honestyCards: Record<
+      'coking' | 'electricity' | 'purity' | 'carbonQuality',
+      { title: string; metric: string; problem: string; mitigation: string }
+    >;
+    referenceModelTitle: string;
+    referenceModelPoints: readonly [string, string, string];
+  };
+}
+
+export interface TranslationDictionary {
+  shell: ShellTranslations;
+  plantSimulator: PlantSimulatorTranslations;
+  thermoMatrixBriefing: ThermoMatrixBriefingTranslations;
+}
