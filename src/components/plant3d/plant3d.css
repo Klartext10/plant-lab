@@ -851,4 +851,272 @@
   }
 }
 
+/* Teil 3: HUD Warnings, Scenario Presets, Process Tour Card & Thermography Legend */
+.plant3d-hud-status-dot.is-shutdown {
+  background-color: var(--accent-danger);
+}
+
+.plant3d-hud-warning {
+  margin: 0;
+  padding: 5px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--accent-thermal);
+  background: var(--surface-thermal-soft);
+  color: var(--text-primary);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.plant3d-hud-shutdown-alert {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--accent-danger);
+  background: var(--surface-danger-soft);
+}
+
+.plant3d-hud-shutdown-text {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text-primary);
+}
+
+.plant3d-hud-reset-btn {
+  width: 100%;
+  min-height: 30px;
+  padding: 4px 8px;
+  font-size: 11px;
+}
+
+.plant3d-tour-start-btn {
+  width: 100%;
+}
+
+.plant3d-tour-start-btn[aria-pressed='true'] {
+  background: var(--surface-primary-soft);
+  border-color: var(--accent-primary);
+  color: var(--text-primary);
+}
+
+.plant3d-scenario-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.plant3d-scenario-btn {
+  min-height: 44px;
+  padding: 5px 7px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-2);
+  color: var(--text-primary);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  text-align: left;
+  min-width: 0;
+}
+
+.plant3d-scenario-btn:hover {
+  background: var(--bg-surface-3);
+}
+
+.plant3d-scenario-btn[aria-pressed='true'] {
+  background: var(--surface-primary-soft);
+  border-color: var(--accent-primary);
+}
+
+.plant3d-scenario-btn.is-danger[aria-pressed='true'] {
+  background: var(--surface-danger-soft);
+  border-color: var(--accent-danger);
+  color: var(--text-primary);
+}
+
+.plant3d-scenario-btn__head {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.plant3d-scenario-btn__meta {
+  font-size: 10px;
+  color: var(--text-muted);
+  line-height: 1.2;
+}
+
+.plant3d-bottom-dock {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  z-index: 8;
+  width: min(375px, calc(100% - 20px));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.plant3d-bottom-dock--drawer-open {
+  max-width: min(375px, calc(100% - 320px));
+}
+
+.plant3d-tour-card,
+.plant3d-thermo-legend {
+  pointer-events: auto;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  background: rgba(2, 6, 23, 0.72);
+  color: var(--text-primary);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--shadow-panel);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+[data-theme='light'] .plant3d-tour-card,
+[data-theme='light'] .plant3d-thermo-legend {
+  background: rgba(248, 250, 252, 0.86);
+  border-color: rgba(15, 23, 42, 0.22);
+}
+
+.plant3d-tour-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.plant3d-tour-card__badges {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.plant3d-tour-card__title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.plant3d-tour-card__facts {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--text-secondary);
+}
+
+.plant3d-tour-card__hint {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent-thermal);
+}
+
+.plant3d-tour-dots {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.plant3d-tour-dot {
+  flex: 1;
+  height: 6px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-2);
+  cursor: pointer;
+}
+
+.plant3d-tour-dot[aria-selected='true'] {
+  background: var(--accent-primary);
+  border-color: var(--accent-primary);
+}
+
+.plant3d-tour-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.plant3d-tour-btn {
+  min-height: 32px;
+  padding: 4px 8px;
+  font-size: 11px;
+}
+
+.plant3d-thermo-legend__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.plant3d-thermo-legend__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+}
+
+.plant3d-thermo-bar {
+  position: relative;
+  height: 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+}
+
+.plant3d-thermo-marker {
+  position: absolute;
+  top: -3px;
+  width: 4px;
+  height: 14px;
+  border-radius: 2px;
+  background: #ffffff;
+  border: 1px solid #0f172a;
+  transform: translateX(-50%);
+}
+
+.plant3d-thermo-labels {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 10px;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 767px) {
+  .shared-viewport-stage--fullscreen .plant3d-bottom-dock,
+  .shared-viewport-stage:fullscreen .plant3d-bottom-dock {
+    bottom: 54px;
+    max-width: calc(100% - 20px);
+  }
+}
+
+
 

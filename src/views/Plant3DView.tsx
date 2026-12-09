@@ -1,5 +1,5 @@
 import { Canvas } from '@react-three/fiber';
-import { Camera, Eye, Layers } from 'lucide-react';
+import { Camera, Eye, Layers, Thermometer } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { PLANT_MODULES, buildPlantTopology } from '../domain/plantModel';
 import { evaluateThermoPoint } from '../domain/thermodynamicsEngine';
@@ -11,10 +11,17 @@ import { ChemText } from '../components/common/ChemText';
 import { MetricCard } from '../components/common/MetricCard';
 import { FullscreenViewportStage } from '../components/shared/FullscreenViewportStage';
 import { GlassSideDrawer } from '../components/shared/GlassSideDrawer';
+import {
+  normalizeFlightKey,
+  shouldIgnoreFlightKeyEvent,
+  type CameraGoal,
+} from '../components/shared/viewportMath';
 import { Plant3DControls } from '../components/plant3d/Plant3DControls';
 import { Plant3DBalanceHud, Plant3DRegimeHud } from '../components/plant3d/Plant3DHud';
 import { Plant3DInspector } from '../components/plant3d/Plant3DInspector';
 import { Plant3DScene } from '../components/plant3d/Plant3DScene';
+import { Plant3DThermographyLegend } from '../components/plant3d/Plant3DThermographyLegend';
+import { Plant3DTourOverlay } from '../components/plant3d/Plant3DTourOverlay';
 import {
   CAMERA_PRESETS,
   DEFAULT_ACTIVE_LAYERS,
@@ -24,6 +31,11 @@ import {
   type CameraPresetId,
   type GraphicsQuality,
 } from '../components/plant3d/plant3dLayout';
+import {
+  PROCESS_TOUR_STATIONS,
+  TOUR_AUTOPLAY_INTERVAL_MS,
+  getProcessTourStation,
+} from '../components/plant3d/plant3dTour';
 import { resolvePlant3DThemePalette } from '../components/plant3d/themePalette3d';
 import {
   createPlant3DDisposableRegistry,
@@ -46,11 +58,13 @@ export function Plant3DView() {
     output,
     reactorMode,
     reactorTempC,
+    operatingScenario,
     isFlowRunning,
     isEmergencyShutdown,
     setReactorMode,
     setReactorTempC,
     setFlowRunning,
+    applyOperatingScenario,
     resetFromShutdown,
     updateInput,
   } = useSimulation();
@@ -59,16 +73,23 @@ export function Plant3DView() {
   const [selectedModuleId, setSelectedModuleId] = useState<PlantModuleId | null>(null);
   const [selectedValveId, setSelectedValveId] = useState<Valve3DId | null>(null);
   const [cameraPreset, setCameraPreset] = useState<CameraPresetId>('overview');
+  const [activeCameraGoal, setActiveCameraGoal] = useState<CameraGoal>(CAMERA_PRESETS.overview);
   const [cameraTrigger, setCameraTrigger] = useState(0);
   const [isXRay, setIsXRay] = useState(false);
+  const [isThermography, setIsThermography] = useState(false);
   const [graphicsQuality, setGraphicsQuality] = useState<GraphicsQuality>('high');
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isFsControlsOpen, setIsFsControlsOpen] = useState(true);
+  const [isTourActive, setIsTourActive] = useState(false);
+  const [tourIndex, setTourIndex] = useState(0);
+  const [isTourAutoPlay, setIsTourAutoPlay] = useState(false);
+  const [tourManualPaused, setTourManualPaused] = useState(false);
   const [activeLayers, setActiveLayers] = useState<Record<StreamId, boolean>>(() => ({
     ...DEFAULT_ACTIVE_LAYERS,
   }));
 
   const isPlaying = isFlowRunning && !isEmergencyShutdown;
+  const activeTourStation = isTourActive ? getProcessTourStation(tourIndex) : null;
   const palette = useMemo(() => resolvePlant3DThemePalette(theme), [theme]);
   const qualityPreset = GRAPHICS_QUALITY_PRESETS[graphicsQuality];
   const thermoPoint = useMemo(() => evaluateThermoPoint(reactorTempC, 1), [reactorTempC]);
@@ -96,6 +117,85 @@ export function Plant3DView() {
     };
   }, []);
 
+  const handleCloseTour = useCallback(() => {
+    setIsTourActive(false);
+    setIsTourAutoPlay(false);
+    setTourManualPaused(false);
+  }, []);
+
+  const handleToggleTour = useCallback(() => {
+    if (isTourActive) {
+      handleCloseTour();
+      return;
+    }
+    const first = PROCESS_TOUR_STATIONS[0];
+    setIsTourActive(true);
+    setTourIndex(0);
+    setIsTourAutoPlay(true);
+    setTourManualPaused(false);
+    setActiveCameraGoal(first.camera);
+    setCameraTrigger((prev) => prev + 1);
+  }, [handleCloseTour, isTourActive]);
+
+  const handleTourStep = useCallback((nextIndex: number) => {
+    const station = getProcessTourStation(nextIndex);
+    setTourIndex(station.index);
+    setTourManualPaused(false);
+    setActiveCameraGoal(station.camera);
+    setCameraTrigger((prev) => prev + 1);
+  }, []);
+
+  const handleCameraManualOverride = useCallback(() => {
+    if (isTourActive && isTourAutoPlay) {
+      setIsTourAutoPlay(false);
+      setTourManualPaused(true);
+    }
+  }, [isTourActive, isTourAutoPlay]);
+
+  useEffect(() => {
+    if (!isTourActive || !isTourAutoPlay || typeof window === 'undefined') return;
+    const timerId = window.setTimeout(() => {
+      if (tourIndex >= PROCESS_TOUR_STATIONS.length - 1) {
+        setIsTourAutoPlay(false);
+        return;
+      }
+      const nextStation = getProcessTourStation(tourIndex + 1);
+      setTourIndex(nextStation.index);
+      setTourManualPaused(false);
+      setActiveCameraGoal(nextStation.camera);
+      setCameraTrigger((prev) => prev + 1);
+    }, TOUR_AUTOPLAY_INTERVAL_MS);
+
+    return () => {
+      window.clearTimeout(timerId);
+    };
+  }, [isTourActive, isTourAutoPlay, tourIndex]);
+
+  useEffect(() => {
+    if (!isTourActive || typeof window === 'undefined') return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !isFullscreen) {
+        handleCloseTour();
+        return;
+      }
+      if (
+        isTourAutoPlay &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey &&
+        !shouldIgnoreFlightKeyEvent(event.target) &&
+        normalizeFlightKey(event.key, event.code)
+      ) {
+        handleCameraManualOverride();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [handleCameraManualOverride, handleCloseTour, isFullscreen, isTourActive, isTourAutoPlay]);
+
   const handleFullscreenChange = useCallback((active: boolean) => {
     setIsFullscreen(active);
     if (active) {
@@ -103,10 +203,17 @@ export function Plant3DView() {
     }
   }, []);
 
-  const handleSelectCameraPreset = useCallback((id: CameraPresetId) => {
-    setCameraPreset(id);
-    setCameraTrigger((prev) => prev + 1);
-  }, []);
+  const handleSelectCameraPreset = useCallback(
+    (id: CameraPresetId) => {
+      if (isTourActive) {
+        handleCloseTour();
+      }
+      setCameraPreset(id);
+      setActiveCameraGoal(CAMERA_PRESETS[id]);
+      setCameraTrigger((prev) => prev + 1);
+    },
+    [handleCloseTour, isTourActive],
+  );
 
   const handleSelectModule = useCallback((id: PlantModuleId) => {
     setSelectedModuleId(id);
@@ -216,6 +323,21 @@ export function Plant3DView() {
                 <span>{isXRay ? copy.controls.xrayActiveLabel : copy.controls.xrayLabel}</span>
               </button>
 
+              <button
+                type="button"
+                data-testid="plant3d-thermography-toggle"
+                className="btn"
+                aria-pressed={isThermography}
+                onClick={() => setIsThermography((prev) => !prev)}
+              >
+                <Thermometer size={15} aria-hidden="true" />
+                <span>
+                  {isThermography
+                    ? copy.controls.thermographyActiveLabel
+                    : copy.controls.thermographyLabel}
+                </span>
+              </button>
+
               <div className="plant3d-control-group">
                 <span className="plant3d-control-label">{copy.controls.qualityLabel}:</span>
                 <div
@@ -304,15 +426,20 @@ export function Plant3DView() {
                           regime={thermoPoint.regime}
                           annualCo2Tonnes={inputs.annualCo2Tonnes}
                           isPlaying={isPlaying}
+                          isEmergencyShutdown={isEmergencyShutdown}
                           activeLayers={activeLayers}
                           valveStates={valveStates}
                           selectedModuleId={selectedModuleId}
+                          tourModuleId={activeTourStation?.moduleId ?? null}
                           selectedValveId={selectedValveId}
                           onSelectModule={handleSelectModule}
                           onSelectValve={handleSelectValve}
                           cameraPreset={cameraPreset}
+                          cameraGoal={activeCameraGoal}
                           cameraTrigger={cameraTrigger}
+                          onCameraManualOverride={handleCameraManualOverride}
                           isXRay={isXRay}
+                          isThermography={isThermography}
                           graphicsQuality={graphicsQuality}
                           palette={palette}
                         />
@@ -339,6 +466,9 @@ export function Plant3DView() {
                       containerRef={containerRef}
                       reactorTempC={reactorTempC}
                       regime={thermoPoint.regime}
+                      operatingScenario={operatingScenario}
+                      isEmergencyShutdown={isEmergencyShutdown}
+                      onResetFromShutdown={resetFromShutdown}
                       valves={valves}
                       valveStates={valveStates}
                       selectedValveId={selectedValveId}
@@ -346,6 +476,40 @@ export function Plant3DView() {
                       lang={lang}
                       t={t}
                     />
+
+                    {(activeTourStation || isThermography) && (
+                      <div
+                        className={`plant3d-bottom-dock${
+                          fsActive && isFsControlsOpen ? ' plant3d-bottom-dock--drawer-open' : ''
+                        }`}
+                      >
+                        {activeTourStation && (
+                          <Plant3DTourOverlay
+                            stationIndex={activeTourStation.index}
+                            totalStations={PROCESS_TOUR_STATIONS.length}
+                            station={activeTourStation}
+                            isAutoPlay={isTourAutoPlay}
+                            manualPaused={tourManualPaused}
+                            onPrev={() => handleTourStep(activeTourStation.index - 1)}
+                            onNext={() => handleTourStep(activeTourStation.index + 1)}
+                            onSelectStep={handleTourStep}
+                            onToggleAutoPlay={() => {
+                              setTourManualPaused(false);
+                              setIsTourAutoPlay((prev) => !prev);
+                            }}
+                            onClose={handleCloseTour}
+                            t={t}
+                          />
+                        )}
+                        {isThermography && (
+                          <Plant3DThermographyLegend
+                            reactorTempC={reactorTempC}
+                            lang={lang}
+                            t={t}
+                          />
+                        )}
+                      </div>
+                    )}
 
                     {/* Immersive Fullscreen Overlays inside the borderless 100vw x 100vh game stage */}
                     {fsActive && (
@@ -369,6 +533,8 @@ export function Plant3DView() {
                             onReactorModeChange={setReactorMode}
                             isXRay={isXRay}
                             onToggleXRay={() => setIsXRay((prev) => !prev)}
+                            isThermography={isThermography}
+                            onToggleThermography={() => setIsThermography((prev) => !prev)}
                             graphicsQuality={graphicsQuality}
                             onGraphicsQualityChange={setGraphicsQuality}
                             cameraPreset={cameraPreset}
@@ -380,6 +546,10 @@ export function Plant3DView() {
                             onTempChange={setReactorTempC}
                             isPlaying={isPlaying}
                             onTogglePlay={handleTogglePlay}
+                            operatingScenario={operatingScenario}
+                            onSelectScenario={applyOperatingScenario}
+                            isTourActive={isTourActive}
+                            onToggleTour={handleToggleTour}
                             activeLayers={activeLayers}
                             onToggleLayer={handleToggleLayer}
                             lang={lang}
@@ -445,6 +615,10 @@ export function Plant3DView() {
               onTempChange={setReactorTempC}
               isPlaying={isPlaying}
               onTogglePlay={handleTogglePlay}
+              operatingScenario={operatingScenario}
+              onSelectScenario={applyOperatingScenario}
+              isTourActive={isTourActive}
+              onToggleTour={handleToggleTour}
               activeLayers={activeLayers}
               onToggleLayer={handleToggleLayer}
               lang={lang}

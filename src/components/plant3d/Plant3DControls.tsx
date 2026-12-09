@@ -1,4 +1,16 @@
-import { Eye, Layers, Pause, Play } from 'lucide-react';
+import {
+  Activity,
+  AlertTriangle,
+  Eye,
+  Flame,
+  Layers,
+  Pause,
+  Play,
+  Route,
+  Snowflake,
+  Thermometer,
+} from 'lucide-react';
+import { OPERATING_SCENARIO_ORDER, type OperatingScenarioId } from '../../domain/operatingScenarios';
 import type { Language, ReactorMode, StreamId } from '../../domain/types';
 import { formatMassFlowKgH, formatMassTonnesYr, formatTemperatureC } from '../../i18n/formatters';
 import type { TranslationDictionary } from '../../i18n/types';
@@ -16,6 +28,19 @@ const CAMERA_PRESET_ORDER: readonly CameraPresetId[] = [
   'carbon',
 ];
 
+function renderScenarioIcon(id: OperatingScenarioId) {
+  switch (id) {
+    case 'optimal':
+      return <Activity size={13} aria-hidden="true" />;
+    case 'cold-sabatier':
+      return <Snowflake size={13} aria-hidden="true" />;
+    case 'hot-rwgs':
+      return <Flame size={13} aria-hidden="true" />;
+    case 'emergency-shutdown':
+      return <AlertTriangle size={13} aria-hidden="true" />;
+  }
+}
+
 export interface Plant3DControlsProps {
   annualCo2Tonnes: number;
   co2MassFlowKgPerHr: number;
@@ -24,6 +49,10 @@ export interface Plant3DControlsProps {
   onTempChange: (tempC: number) => void;
   isPlaying: boolean;
   onTogglePlay: () => void;
+  operatingScenario: OperatingScenarioId;
+  onSelectScenario: (id: OperatingScenarioId) => void;
+  isTourActive: boolean;
+  onToggleTour: () => void;
   activeLayers: Readonly<Record<StreamId, boolean>>;
   onToggleLayer: (streamId: StreamId) => void;
   isFullscreenOverlay?: boolean;
@@ -31,6 +60,8 @@ export interface Plant3DControlsProps {
   onReactorModeChange?: (mode: ReactorMode) => void;
   isXRay?: boolean;
   onToggleXRay?: () => void;
+  isThermography?: boolean;
+  onToggleThermography?: () => void;
   cameraPreset?: CameraPresetId;
   onSelectCameraPreset?: (preset: CameraPresetId) => void;
   graphicsQuality?: GraphicsQuality;
@@ -57,6 +88,10 @@ export function Plant3DControls({
   onTempChange,
   isPlaying,
   onTogglePlay,
+  operatingScenario,
+  onSelectScenario,
+  isTourActive,
+  onToggleTour,
   activeLayers,
   onToggleLayer,
   isFullscreenOverlay = false,
@@ -64,6 +99,8 @@ export function Plant3DControls({
   onReactorModeChange,
   isXRay = false,
   onToggleXRay,
+  isThermography = false,
+  onToggleThermography,
   cameraPreset,
   onSelectCameraPreset,
   graphicsQuality,
@@ -73,11 +110,12 @@ export function Plant3DControls({
 }: Plant3DControlsProps) {
   const simCopy = t.plant3d.simulation;
   const ctrlCopy = t.plant3d.controls;
+  const scenarioCopy = t.plant3d.scenarios;
   const toolbarCopy = t.plantSimulator.plantExplorer.toolbar;
 
   const content = (
     <>
-      {/* Play / Pause Stream Simulation */}
+      {/* Play / Pause Stream Simulation + Guided Process Tour */}
       <div className="plant3d-sim-card">
         <button
           type="button"
@@ -89,6 +127,49 @@ export function Plant3DControls({
           {isPlaying ? <Pause size={15} aria-hidden="true" /> : <Play size={15} aria-hidden="true" />}
           <span>{isPlaying ? simCopy.pauseLabel : simCopy.playLabel}</span>
         </button>
+
+        <button
+          type="button"
+          data-testid="plant3d-tour-start"
+          className="btn plant3d-tour-start-btn"
+          aria-pressed={isTourActive}
+          onClick={onToggleTour}
+        >
+          <Route size={15} aria-hidden="true" />
+          <span>{isTourActive ? ctrlCopy.tourRunningLabel : ctrlCopy.tourStartLabel}</span>
+        </button>
+      </div>
+
+      {/* Operating States & Fault Presets ("Was passiert, wenn...?") */}
+      <div className="plant3d-sim-card">
+        <span className="plant3d-control-label">{scenarioCopy.sectionLabel}</span>
+        <div
+          className="plant3d-scenario-grid"
+          data-testid="plant3d-scenario-group"
+          role="group"
+          aria-label={scenarioCopy.sectionLabel}
+        >
+          {OPERATING_SCENARIO_ORDER.map((id) => {
+            const item = scenarioCopy.items[id];
+            const isDanger = id === 'emergency-shutdown';
+            return (
+              <button
+                key={id}
+                type="button"
+                data-testid={`plant3d-scenario-${id}`}
+                className={`plant3d-scenario-btn${isDanger ? ' is-danger' : ''}`}
+                aria-pressed={operatingScenario === id}
+                onClick={() => onSelectScenario(id)}
+              >
+                <span className="plant3d-scenario-btn__head">
+                  {renderScenarioIcon(id)}
+                  <span>{item.label}</span>
+                </span>
+                <span className="plant3d-scenario-btn__meta mono">{item.meta}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* CO₂ Throughput Slider */}
@@ -248,6 +329,20 @@ export function Plant3DControls({
                     <Eye size={14} aria-hidden="true" />
                   )}
                   <span>{isXRay ? ctrlCopy.xrayActiveLabel : ctrlCopy.xrayLabel}</span>
+                </button>
+              )}
+              {onToggleThermography && (
+                <button
+                  type="button"
+                  data-testid="plant3d-thermography-toggle"
+                  className="btn plant3d-fs-compact-btn plant3d-fs-xray-btn"
+                  aria-pressed={isThermography}
+                  onClick={onToggleThermography}
+                >
+                  <Thermometer size={14} aria-hidden="true" />
+                  <span>
+                    {isThermography ? ctrlCopy.thermographyActiveLabel : ctrlCopy.thermographyLabel}
+                  </span>
                 </button>
               )}
             </div>

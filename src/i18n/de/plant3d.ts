@@ -43,6 +43,10 @@ export const plant3dDe: Plant3DTranslations = {
     cameraPresetsLabel: 'Kamera-Presets',
     xrayLabel: 'X-Ray / Schnittansicht',
     xrayActiveLabel: 'X-Ray aktiv',
+    thermographyLabel: 'Thermografie',
+    thermographyActiveLabel: 'Thermografie aktiv',
+    tourStartLabel: 'Prozesstour starten',
+    tourRunningLabel: 'Prozesstour aktiv',
     modulesBarLabel: '3D-Module direkt inspizieren',
     orbitHint:
       'Ziehen: Drehen · Scrollen: Zoom · Rechtsklick: Schwenken · Pfeiltasten: Fliegen (Shift: Schnell, E/Q: Höhe) · Klick auf Modul oder Ventil: Details',
@@ -91,6 +95,104 @@ export const plant3dDe: Plant3DTranslations = {
       flue_gas: 'Abgas',
       waste_heat: 'Abwärme',
     },
+  },
+  scenarios: {
+    sectionLabel: 'Betriebszustand & Störfälle',
+    items: {
+      optimal: {
+        label: 'Optimalbetrieb',
+        meta: '580 °C · s-Bosch',
+        hudWarning: 'Optimales Bosch-Fenster: Hauptventile offen, kontinuierlicher C(s)-Austrag.',
+      },
+      'cold-sabatier': {
+        label: 'Kaltbetrieb',
+        meta: '400 °C · Sabatier',
+        hudWarning:
+          'Sabatier-Warnung (< 500 °C): CH₄-Nebenreaktion begünstigt, C(s)-Austrag (V-601) gedrosselt.',
+      },
+      'hot-rwgs': {
+        label: 'Hochtemperatur',
+        meta: '800 °C · RWGS',
+        hudWarning:
+          'RWGS-Dominanz (> 700 °C): Endotherme CO-Bildung überwiegt, reduzierte C(s)-Ausbeute.',
+      },
+      'emergency-shutdown': {
+        label: 'Not-Aus',
+        meta: 'Ventile Zu',
+        hudWarning:
+          'NOT-AUS AKTIV: Alle 6 Haupt- & Zufuhrventile geschlossen, Stoffströme gestoppt.',
+      },
+    },
+    shutdownBadge: 'NOT-AUS · Abschaltung',
+    shutdownMiniLabel: 'NOT-AUS',
+    resetToOptimalLabel: 'Zurück auf Optimalbetrieb',
+  },
+  tour: {
+    ariaLabel: 'Geführte 3D-Prozesstour',
+    stepPrefix: 'Station',
+    prevLabel: 'Zurück',
+    nextLabel: 'Weiter',
+    autoPlayOnLabel: 'Auto-Play aktiv',
+    autoPlayOffLabel: 'Auto-Play',
+    exitLabel: 'Tour beenden',
+    manualPausedHint: 'Manuelle Steuerung aktiv — Auto-Play pausiert',
+    stations: {
+      'flue-gas-treatment': {
+        title: 'Rauchgas-Vorbehandlung & Entschwefelung',
+        facts: [
+          'Entfernt Staub sowie Katalysatorgifte (SO₂, H₂S < 1 ppm) vor der CO₂-Abscheidung.',
+          'Alkali-Wäsche und ZnO-/Aktivkohle-Schutzbett sichern die Langzeitstabilität der Reaktorstufen.',
+          'DeOxo-Polishing reduziert Restsauerstoff (O₂) zum Schutz des Fe-/Ni-Katalysators.',
+        ],
+      },
+      'co2-capture': {
+        title: 'Point-Source CO₂-Capture',
+        facts: [
+          'Konzentriert Punktquellen-Abgas auf trockenes, hochreines CO₂ (> 99 Vol.-%) auf.',
+          'Nutzt Prozessabwärme aus der Reaktor-/Kondensationsstufe für die Amin-Desorption.',
+          'Dosiert über V-201 kontinuierlich in die nachfolgende Bosch-Synthesestufe.',
+        ],
+      },
+      'electrolyzer-water-loop': {
+        title: 'PEM-Elektrolyseur & geschlossener H₂O-Kreislauf',
+        facts: [
+          'Spaltet rückgeführtes, vollentsalztes Reaktionswasser zu grünem H₂ (91,6 kg je t CO₂) und O₂.',
+          'Geschlossener Rücklauf reduziert den Frischwasser-Makeup-Bedarf um bis zu 95 %.',
+          'Regelventil V-301 passt den H₂-Strom exakt an die Stöchiometrie der Anlage an.',
+        ],
+      },
+      'bosch-reactor': {
+        title: 'Bosch-Reaktorsystem (1-stufig / s-Bosch)',
+        facts: [
+          'Optimales Betriebsfenster 500–700 °C: setzt CO₂ + 2 H₂ zu festem C(s) und 2 H₂O um.',
+          'Im s-Bosch-Betrieb entfeuchtet U-400K zwischen RWGS-Stufe und CFR-Stufe zur Umsatzsteigerung.',
+          'Unter 500 °C droht Sabatier-Abdrift (CH₄), über 700 °C dominiert endothermes RWGS.',
+        ],
+      },
+      'heat-exchanger-condenser': {
+        title: 'Wärmetauscher & Kondensator',
+        facts: [
+          'Kühlt heißes Synthese- und Produktgas ab und kondensiert Reaktionswasser (818,7 kg H₂O/t CO₂).',
+          'Speist rückgewonnene Prozesswärme in die CO₂-Desorption zurück (Abwärme-Integration).',
+          'Führt das Kondensat über V-501 in den Elektrolyseur-Kreislauf zurück.',
+        ],
+      },
+      'carbon-discharge': {
+        title: 'Kohlenstoff-Austrag & Verwertung/Lagerung',
+        facts: [
+          'Schleust 272,9 kg festen Kohlenstoff C(s) je 1.000 kg CO₂ N₂-inertisiert über V-601 aus.',
+          'Magnetabscheidung trennt Fe-Katalysatorabrieb ab; Rohprodukt für Beton/Asphalt oder Nachreinigung.',
+          'Dauerhafte, drucklose Feststoffbindung ohne Pipeline-Infrastruktur oder Gasleckage.',
+        ],
+      },
+    },
+  },
+  thermography: {
+    legendTitle: 'Thermografie-Skala (°C)',
+    coldLabel: '30 °C (Kalt)',
+    midLabel: '450 °C',
+    hotLabel: '850 °C (Heiß)',
+    reactorReadoutLabel: 'Reaktor',
   },
   hud: {
     panelTitle: 'Status & Ventile',

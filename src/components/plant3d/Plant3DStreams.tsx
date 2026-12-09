@@ -8,12 +8,15 @@ import {
   type PipeRoute3D,
 } from './plant3dLayout';
 import type { Plant3DThemePalette } from './themePalette3d';
+import { resolvePipeTempC, temperatureToThermalHex } from './thermography3d';
 import { createPlant3DDisposableRegistry } from './webglLifecycle';
 
 export interface Plant3DStreamsProps {
   reactorMode: ReactorMode;
   annualCo2Tonnes: number;
+  reactorTempC?: number;
   isPlaying: boolean;
+  isThermography?: boolean;
   activeLayers: Readonly<Record<StreamId, boolean>>;
   particleDensityScale?: number;
   palette: Plant3DThemePalette;
@@ -40,7 +43,9 @@ const UP_AXIS = new THREE.Vector3(0, 1, 0);
 export function Plant3DStreams({
   reactorMode,
   annualCo2Tonnes,
+  reactorTempC = 580,
   isPlaying,
+  isThermography = false,
   activeLayers,
   particleDensityScale = 1,
   palette,
@@ -177,6 +182,11 @@ export function Plant3DStreams({
             : prep.medium === 'solid'
               ? sharedGeometries.solid
               : sharedGeometries.gas;
+        const streamColor = isThermography
+          ? temperatureToThermalHex(
+              resolvePipeTempC(prep.route.id, prep.route.streamId, reactorTempC),
+            )
+          : prep.color;
 
         return (
           <instancedMesh
@@ -189,26 +199,26 @@ export function Plant3DStreams({
           >
             {prep.medium === 'liquid' ? (
               <meshStandardMaterial
-                color={prep.color}
+                color={streamColor}
                 metalness={0.08}
                 roughness={0.12}
-                emissive={prep.color}
+                emissive={streamColor}
                 emissiveIntensity={0.42}
               />
             ) : prep.medium === 'solid' ? (
               <meshStandardMaterial
-                color="#1f2937"
+                color={isThermography ? streamColor : '#1f2937'}
                 metalness={0.18}
                 roughness={0.85}
-                emissive={prep.color}
-                emissiveIntensity={0.22}
+                emissive={streamColor}
+                emissiveIntensity={isThermography ? 0.36 : 0.22}
               />
             ) : (
               <meshStandardMaterial
-                color={prep.color}
+                color={streamColor}
                 metalness={0.2}
                 roughness={0.25}
-                emissive={prep.color}
+                emissive={streamColor}
                 emissiveIntensity={0.55}
               />
             )}

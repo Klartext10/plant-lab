@@ -470,6 +470,10 @@ export interface Plant3DTranslations {
     cameraPresetsLabel: string;
     xrayLabel: string;
     xrayActiveLabel: string;
+    thermographyLabel: string;
+    thermographyActiveLabel: string;
+    tourStartLabel: string;
+    tourRunningLabel: string;
     modulesBarLabel: string;
     orbitHint: string;
     fullscreenEnterLabel: string;
@@ -509,6 +513,31 @@ export interface Plant3DTranslations {
     jump580: string;
     jump760: string;
     streamShortLabels: Record<StreamId, string>;
+  };
+  scenarios: {
+    sectionLabel: string;
+    items: Record<OperatingScenarioId, { label: string; meta: string; hudWarning: string }>;
+    shutdownBadge: string;
+    shutdownMiniLabel: string;
+    resetToOptimalLabel: string;
+  };
+  tour: {
+    ariaLabel: string;
+    stepPrefix: string;
+    prevLabel: string;
+    nextLabel: string;
+    autoPlayOnLabel: string;
+    autoPlayOffLabel: string;
+    exitLabel: string;
+    manualPausedHint: string;
+    stations: Record<PlantModuleId, { title: string; facts: readonly [string, string, string] }>;
+  };
+  thermography: {
+    legendTitle: string;
+    coldLabel: string;
+    midLabel: string;
+    hotLabel: string;
+    reactorReadoutLabel: string;
   };
   hud: {
     panelTitle: string;

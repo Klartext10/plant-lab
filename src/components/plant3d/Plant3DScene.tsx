@@ -6,6 +6,7 @@ import type {
   ThermoRegimeId,
   Valve3DId,
 } from '../../domain/types';
+import type { CameraGoal } from '../shared/viewportMath';
 import { Plant3DCameraRig } from './Plant3DCameraRig';
 import { Plant3DModules } from './Plant3DModules';
 import { Plant3DStreams } from './Plant3DStreams';
@@ -18,6 +19,7 @@ import {
   type ValveRuntimeStatus,
 } from './plant3dLayout';
 import type { Plant3DThemePalette } from './themePalette3d';
+import { temperatureToThermalHex } from './thermography3d';
 
 export interface Plant3DSceneProps {
   reactorMode: ReactorMode;
@@ -25,15 +27,20 @@ export interface Plant3DSceneProps {
   regime: ThermoRegimeId;
   annualCo2Tonnes: number;
   isPlaying: boolean;
+  isEmergencyShutdown?: boolean;
   activeLayers: Readonly<Record<StreamId, boolean>>;
   valveStates: Readonly<Record<Valve3DId, ValveRuntimeStatus>>;
   selectedModuleId: PlantModuleId | null;
+  tourModuleId?: PlantModuleId | null;
   selectedValveId: Valve3DId | null;
   onSelectModule: (id: PlantModuleId) => void;
   onSelectValve: (id: Valve3DId) => void;
   cameraPreset: CameraPresetId;
+  cameraGoal?: CameraGoal;
   cameraTrigger: number;
+  onCameraManualOverride?: () => void;
   isXRay: boolean;
+  isThermography?: boolean;
   graphicsQuality: GraphicsQuality;
   palette: Plant3DThemePalette;
 }
@@ -44,15 +51,20 @@ export function Plant3DScene({
   regime,
   annualCo2Tonnes,
   isPlaying,
+  isEmergencyShutdown = false,
   activeLayers,
   valveStates,
   selectedModuleId,
+  tourModuleId = null,
   selectedValveId,
   onSelectModule,
   onSelectValve,
   cameraPreset,
+  cameraGoal,
   cameraTrigger,
+  onCameraManualOverride,
   isXRay,
+  isThermography = false,
   graphicsQuality,
   palette,
 }: Plant3DSceneProps) {
@@ -61,6 +73,13 @@ export function Plant3DScene({
     [reactorTempC, regime, palette],
   );
   const qualityPreset = GRAPHICS_QUALITY_PRESETS[graphicsQuality];
+
+  const pointLightColor = isThermography
+    ? temperatureToThermalHex(reactorTempC)
+    : thermal.glowColor;
+  const pointLightIntensity = isEmergencyShutdown && !isThermography
+    ? 0.35
+    : thermal.lightIntensity;
 
   return (
     <>
@@ -75,8 +94,8 @@ export function Plant3DScene({
       )}
       <pointLight
         position={[2.1, 4.2, -2.1]}
-        intensity={thermal.lightIntensity}
-        color={thermal.glowColor}
+        intensity={pointLightIntensity}
+        color={pointLightColor}
       />
 
       {/* Industrial Plant Concrete / Steel Pad & Grid */}
@@ -89,7 +108,12 @@ export function Plant3DScene({
         position={[0.2, -0.11, 0.1]}
       />
 
-      <Plant3DCameraRig presetId={cameraPreset} presetTrigger={cameraTrigger} />
+      <Plant3DCameraRig
+        presetId={cameraPreset}
+        goal={cameraGoal}
+        presetTrigger={cameraTrigger}
+        onManualOverride={onCameraManualOverride}
+      />
 
       <Plant3DModules
         reactorMode={reactorMode}
@@ -97,9 +121,12 @@ export function Plant3DScene({
         regime={regime}
         activeLayers={activeLayers}
         isPlaying={isPlaying}
+        isEmergencyShutdown={isEmergencyShutdown}
         selectedModuleId={selectedModuleId}
+        tourModuleId={tourModuleId}
         onSelectModule={onSelectModule}
         isXRay={isXRay}
+        isThermography={isThermography}
         palette={palette}
       />
 
@@ -114,7 +141,9 @@ export function Plant3DScene({
       <Plant3DStreams
         reactorMode={reactorMode}
         annualCo2Tonnes={annualCo2Tonnes}
+        reactorTempC={reactorTempC}
         isPlaying={isPlaying}
+        isThermography={isThermography}
         activeLayers={activeLayers}
         particleDensityScale={qualityPreset.particleDensityScale}
         palette={palette}

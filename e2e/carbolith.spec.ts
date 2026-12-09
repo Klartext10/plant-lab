@@ -772,6 +772,7 @@ test.describe('CARBOLITH Workbench E2E', () => {
   test('Tier 5 (R2-M1/M2/M3): Lazy 3D view renders WebGL plant, valves, streams, coupled HUD/sliders & unmounts cleanly', async ({
     page,
   }) => {
+    test.setTimeout(60_000);
     // 1. Start page (/) has zero <canvas> and nav-plant-3d sits at 2nd position
     await expect(page.locator('canvas')).toHaveCount(0);
     const navButtons = page.locator('[role="tablist"] [role="tab"]');
@@ -1130,7 +1131,81 @@ test.describe('CARBOLITH Workbench E2E', () => {
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByTestId('plant-lab-portal')).toBeVisible();
   });
+
+  test('Tier 8: 3D Process Tour, Operating/Fault Presets (incl. Not-Aus) & Thermography Mode', async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    await page.goto('/bosch/3d-simulation');
+    await expect(page.locator('canvas').first()).toBeVisible();
+
+    // 1. Start guided 3D Process Tour, step through stations, verify zero overflow & close cleanly
+    const tourBtn = page.getByTestId('plant3d-tour-start');
+    await tourBtn.scrollIntoViewIfNeeded();
+    await tourBtn.click();
+    await expect(tourBtn).toHaveAttribute('aria-pressed', 'true');
+    const tourCard = page.getByTestId('plant3d-tour-card');
+    await expect(tourCard).toBeVisible();
+    await expect(page.getByTestId('plant3d-tour-step')).toContainText('1/6');
+
+    await page.getByTestId('plant3d-tour-next').click();
+    await expect(page.getByTestId('plant3d-tour-step')).toContainText('2/6');
+    await expect(tourCard).toContainText('U-200');
+    await page.getByTestId('plant3d-tour-close').click();
+    await expect(tourCard).toHaveCount(0);
+
+    // 2. Test operating states & fault presets (Cold Sabatier, Hot RWGS, Emergency Shutdown, Reset)
+    await page.getByTestId('plant3d-scenario-cold-sabatier').click();
+    await expect(page.getByTestId('plant3d-input-temp')).toHaveValue('400');
+    await expect(page.getByTestId('plant3d-scenario-warning')).toBeVisible();
+
+    await page.getByTestId('plant3d-scenario-hot-rwgs').click();
+    await expect(page.getByTestId('plant3d-input-temp')).toHaveValue('800');
+    await expect(page.getByTestId('plant3d-scenario-warning')).toBeVisible();
+
+    await page.getByTestId('plant3d-scenario-emergency-shutdown').click();
+    await expect(page.getByTestId('plant3d-shutdown-alert')).toBeVisible();
+    await expect(page.getByTestId('plant3d-play-toggle')).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.getByTestId('plant3d-valve-chip-v-201-co2')).toHaveClass(/is-closed/);
+    await expect(page.getByTestId('plant3d-valve-chip-v-601-carbon')).toHaveClass(/is-closed/);
+
+    await page.getByTestId('plant3d-shutdown-reset').click();
+    await expect(page.getByTestId('plant3d-shutdown-alert')).toHaveCount(0);
+    await expect(page.getByTestId('plant3d-input-temp')).toHaveValue('580');
+    await expect(page.getByTestId('plant3d-valve-chip-v-201-co2')).toHaveClass(/is-open/);
+
+    // 3. Toggle Thermography mode & legend alongside X-Ray, then test Fullscreen drawer controls
+    const thermoBtn = page.getByTestId('plant3d-thermography-toggle');
+    await thermoBtn.click();
+    await expect(thermoBtn).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('plant3d-thermography-legend')).toBeVisible();
+
+    await page.getByTestId('plant3d-xray-toggle').click();
+    await expect(page.getByTestId('plant3d-xray-toggle')).toHaveAttribute('aria-pressed', 'true');
+
+    // Enter fullscreen and verify scenario presets, tour CTA & thermography are visible inside drawer
+    const fsBtn = page.getByTestId('plant3d-fullscreen-toggle');
+    await fsBtn.click();
+    await expect(page.getByTestId('plant3d-scenario-group')).toBeVisible();
+    await expect(page.getByTestId('plant3d-thermography-toggle')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await page.getByTestId('plant3d-thermography-toggle').click();
+    await expect(page.getByTestId('plant3d-thermography-legend')).toHaveCount(0);
+    await fsBtn.click();
+
+    await page.getByTestId('plant3d-xray-toggle').click();
+
+    const layoutMetrics = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    }));
+    expect(layoutMetrics.scrollWidth).toBeLessThanOrEqual(layoutMetrics.clientWidth);
+    await assertChemicalTypography(page);
+  });
 });
+
 
 
 

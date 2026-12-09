@@ -1,4 +1,6 @@
+import { RotateCcw } from 'lucide-react';
 import type { RefObject } from 'react';
+import type { OperatingScenarioId } from '../../domain/operatingScenarios';
 import type {
   Language,
   SimulationOutput,
@@ -22,6 +24,9 @@ export interface Plant3DRedirectHudProps {
   containerRef: RefObject<HTMLDivElement | null>;
   reactorTempC: number;
   regime: ThermoRegimeId;
+  operatingScenario: OperatingScenarioId;
+  isEmergencyShutdown: boolean;
+  onResetFromShutdown: () => void;
   valves: readonly Valve3DSpec[];
   valveStates: Readonly<Record<Valve3DId, ValveRuntimeStatus>>;
   selectedValveId: Valve3DId | null;
@@ -58,6 +63,9 @@ export function Plant3DRegimeHud({
   containerRef,
   reactorTempC,
   regime,
+  operatingScenario,
+  isEmergencyShutdown,
+  onResetFromShutdown,
   valves,
   valveStates,
   selectedValveId,
@@ -66,6 +74,7 @@ export function Plant3DRegimeHud({
   t,
 }: Plant3DRedirectHudProps) {
   const regimeCopy = t.thermoMatrixBriefing.thermo.regimes[regime];
+  const scenarioCopy = t.plant3d.scenarios;
   const hudCopy = t.plant3d.hud;
 
   let openCount = 0;
@@ -83,7 +92,10 @@ export function Plant3DRegimeHud({
       containerRef={containerRef}
       className="plant3d-regime-hud"
       title={hudCopy.panelTitle}
-      statusDotClassName={getRegimeStatusClass(regime)}
+      statusDotClassName={
+        isEmergencyShutdown ? 'is-shutdown' : getRegimeStatusClass(regime)
+      }
+      isAlert={isEmergencyShutdown}
       labels={{
         dragHandleLabel: hudCopy.dragHandleLabel,
         minimizeLabel: hudCopy.minimizeLabel,
@@ -92,19 +104,36 @@ export function Plant3DRegimeHud({
         reopenLabel: hudCopy.reopenLabel,
       }}
       minimizedSummary={
-        <>
-          <span>{formatTemperatureC(reactorTempC, lang, 0)}</span>
-          <span>·</span>
-          <span>
-            {openCount}/{valves.length} {hudCopy.openShort}
-          </span>
-        </>
+        isEmergencyShutdown ? (
+          <>
+            <span>{scenarioCopy.shutdownMiniLabel}</span>
+            <span>·</span>
+            <span>
+              {openCount}/{valves.length} {hudCopy.openShort}
+            </span>
+          </>
+        ) : (
+          <>
+            <span>{formatTemperatureC(reactorTempC, lang, 0)}</span>
+            <span>·</span>
+            <span>
+              {openCount}/{valves.length} {hudCopy.openShort}
+            </span>
+          </>
+        )
       }
       reopenContent={
-        <>
-          <span>{hudCopy.reopenLabel}</span>
-          <span className="mono tabular-nums">{formatTemperatureC(reactorTempC, lang, 0)}</span>
-        </>
+        isEmergencyShutdown ? (
+          <>
+            <span>{hudCopy.reopenLabel}</span>
+            <span className="mono">{scenarioCopy.shutdownMiniLabel}</span>
+          </>
+        ) : (
+          <>
+            <span>{hudCopy.reopenLabel}</span>
+            <span className="mono tabular-nums">{formatTemperatureC(reactorTempC, lang, 0)}</span>
+          </>
+        )
       }
     >
       <div className="plant3d-hud-row">
@@ -112,12 +141,43 @@ export function Plant3DRegimeHud({
           {formatTemperatureC(reactorTempC, lang, 0)}
         </span>
         <span
-          className={`badge ${getRegimeBadgeTone(regime)}`}
+          className={`badge ${isEmergencyShutdown ? 'badge--danger' : getRegimeBadgeTone(regime)}`}
           data-testid="plant3d-regime-badge"
         >
-          <ChemText text={regimeCopy.badge} />
+          <ChemText text={isEmergencyShutdown ? scenarioCopy.shutdownBadge : regimeCopy.badge} />
         </span>
       </div>
+
+      {isEmergencyShutdown ? (
+        <div
+          className="plant3d-hud-shutdown-alert"
+          data-testid="plant3d-shutdown-alert"
+          role="alert"
+        >
+          <p className="plant3d-hud-shutdown-text">
+            <ChemText text={scenarioCopy.items['emergency-shutdown'].hudWarning} />
+          </p>
+          <button
+            type="button"
+            className="btn plant3d-hud-reset-btn"
+            data-testid="plant3d-shutdown-reset"
+            onClick={onResetFromShutdown}
+          >
+            <RotateCcw size={13} aria-hidden="true" />
+            <span>{scenarioCopy.resetToOptimalLabel}</span>
+          </button>
+        </div>
+      ) : (
+        (operatingScenario === 'cold-sabatier' || operatingScenario === 'hot-rwgs') && (
+          <p
+            className="plant3d-hud-warning"
+            data-testid="plant3d-scenario-warning"
+            role="status"
+          >
+            <ChemText text={scenarioCopy.items[operatingScenario].hudWarning} />
+          </p>
+        )
+      )}
 
       <div className="plant3d-valve-strip" data-testid="plant3d-valve-status">
         <span className="plant3d-valve-summary mono tabular-nums">

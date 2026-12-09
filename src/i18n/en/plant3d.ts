@@ -43,6 +43,10 @@ export const plant3dEn: Plant3DTranslations = {
     cameraPresetsLabel: 'Camera Presets',
     xrayLabel: 'X-Ray / Cutaway',
     xrayActiveLabel: 'X-Ray active',
+    thermographyLabel: 'Thermography',
+    thermographyActiveLabel: 'Thermography active',
+    tourStartLabel: 'Start Process Tour',
+    tourRunningLabel: 'Process Tour active',
     modulesBarLabel: 'Inspect 3D modules directly',
     orbitHint:
       'Drag: Orbit · Scroll: Zoom · Right-drag: Pan · Arrow keys: Fly (Shift: Fast, E/Q: Elevation) · Click module or valve: Details',
@@ -91,6 +95,104 @@ export const plant3dEn: Plant3DTranslations = {
       flue_gas: 'Flue Gas',
       waste_heat: 'Waste Heat',
     },
+  },
+  scenarios: {
+    sectionLabel: 'Operating State & Faults',
+    items: {
+      optimal: {
+        label: 'Optimal',
+        meta: '580 °C · s-Bosch',
+        hudWarning: 'Optimal Bosch window: main valves open, steady C(s) discharge.',
+      },
+      'cold-sabatier': {
+        label: 'Cold Drift',
+        meta: '400 °C · Sabatier',
+        hudWarning:
+          'Sabatier warning (< 500 °C): CH₄ side-reaction favored, C(s) discharge (V-601) throttled.',
+      },
+      'hot-rwgs': {
+        label: 'High Temp',
+        meta: '800 °C · RWGS',
+        hudWarning:
+          'RWGS dominance (> 700 °C): endothermic CO formation prevails, reduced C(s) yield.',
+      },
+      'emergency-shutdown': {
+        label: 'Emergency Stop',
+        meta: 'Valves Closed',
+        hudWarning:
+          'EMERGENCY SHUTDOWN: All 6 main & feed valves closed, media flows halted.',
+      },
+    },
+    shutdownBadge: 'EMERGENCY SHUTDOWN',
+    shutdownMiniLabel: 'SHUTDOWN',
+    resetToOptimalLabel: 'Reset to Optimal',
+  },
+  tour: {
+    ariaLabel: 'Guided 3D Process Tour',
+    stepPrefix: 'Station',
+    prevLabel: 'Back',
+    nextLabel: 'Next',
+    autoPlayOnLabel: 'Auto-Play on',
+    autoPlayOffLabel: 'Auto-Play',
+    exitLabel: 'Exit Tour',
+    manualPausedHint: 'Manual camera active — Auto-Play paused',
+    stations: {
+      'flue-gas-treatment': {
+        title: 'Flue Gas Pretreatment & Desulfurization',
+        facts: [
+          'Removes particulates and catalyst poisons (SO₂, H₂S < 1 ppm) upstream of CO₂ capture.',
+          'Alkali scrubbing and ZnO/carbon guard beds protect downstream catalyst lifetimes.',
+          'DeOxo polishing strips trace O₂ to prevent oxidative catalyst degradation.',
+        ],
+      },
+      'co2-capture': {
+        title: 'Point-Source CO₂ Capture',
+        facts: [
+          'Concentrates industrial flue gas into dry, high-purity CO₂ (> 99 vol%).',
+          'Reuses low-grade process heat from condensation and reactor stages for amine stripping.',
+          'Meters purified feed continuously via V-201 into the Bosch reactor loop.',
+        ],
+      },
+      'electrolyzer-water-loop': {
+        title: 'PEM Electrolyzer & Closed H₂O Loop',
+        facts: [
+          'Splits recovered DI water into green H₂ (91.6 kg per t CO₂) and O₂ co-product.',
+          'Closed condensate return cuts fresh makeup water demand by up to 95%.',
+          'Control valve V-301 doses H₂ strictly along process stoichiometry.',
+        ],
+      },
+      'bosch-reactor': {
+        title: 'Bosch Reactor System (Single-Stage / s-Bosch)',
+        facts: [
+          'Optimal 500–700 °C operating window converts CO₂ + 2 H₂ into solid C(s) and 2 H₂O.',
+          'In s-Bosch mode, interstage H₂O knockout (U-400K) between RWGS and CFR boosts yield.',
+          'Below 500 °C risks Sabatier CH₄ drift; above 700 °C endothermic RWGS dominates.',
+        ],
+      },
+      'heat-exchanger-condenser': {
+        title: 'Heat Exchanger & Condenser',
+        facts: [
+          'Cools hot outlet syngas and condenses 818.7 kg H₂O per t CO₂ for internal recovery.',
+          'Transfers recovered sensible and latent heat back to CO₂ desorption.',
+          'Returns polished liquid water via V-501 to the electrolyzer feed tank.',
+        ],
+      },
+      'carbon-discharge': {
+        title: 'Carbon Discharge & Handling',
+        facts: [
+          'Discharges 272.9 kg solid C(s) per 1,000 kg CO₂ under N₂ inerting via lockhopper V-601.',
+          'Magnetic separation strips Fe fines; usable in concrete/asphalt or purified further.',
+          'Provides permanent atmospheric storage without CO₂ pipelines or gas leakage risk.',
+        ],
+      },
+    },
+  },
+  thermography: {
+    legendTitle: 'Thermography Scale (°C)',
+    coldLabel: '30 °C (Cold)',
+    midLabel: '450 °C',
+    hotLabel: '850 °C (Hot)',
+    reactorReadoutLabel: 'Reactor',
   },
   hud: {
     panelTitle: 'Status & Valves',
