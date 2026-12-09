@@ -1,16 +1,25 @@
 import { Canvas } from '@react-three/fiber';
 import { Camera, Eye, Layers } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { PLANT_MODULES } from '../domain/plantModel';
-import type { PlantModuleId } from '../domain/types';
+import { PLANT_MODULES, buildPlantTopology } from '../domain/plantModel';
+import { evaluateThermoPoint } from '../domain/thermodynamicsEngine';
+import type { PlantModuleId, StreamId, Valve3DId } from '../domain/types';
 import { formatInteger, formatMassTonnesYr } from '../i18n/formatters';
 import { useSimulation } from '../state/SimulationContext';
 import { useWorkbench } from '../state/WorkbenchContext';
 import { ChemText } from '../components/common/ChemText';
 import { MetricCard } from '../components/common/MetricCard';
+import { Plant3DControls } from '../components/plant3d/Plant3DControls';
+import { Plant3DBalanceHud, Plant3DRegimeHud } from '../components/plant3d/Plant3DHud';
 import { Plant3DInspector } from '../components/plant3d/Plant3DInspector';
 import { Plant3DScene } from '../components/plant3d/Plant3DScene';
-import { CAMERA_PRESETS, type CameraPresetId } from '../components/plant3d/plant3dLayout';
+import {
+  CAMERA_PRESETS,
+  DEFAULT_ACTIVE_LAYERS,
+  buildValves3D,
+  resolveValveStates,
+  type CameraPresetId,
+} from '../components/plant3d/plant3dLayout';
 import { resolvePlant3DThemePalette } from '../components/plant3d/themePalette3d';
 import {
   createPlant3DDisposableRegistry,
@@ -25,17 +34,46 @@ const CAMERA_PRESET_ORDER: readonly CameraPresetId[] = [
   'carbon',
 ];
 
+function prefersReducedMotionInitial(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return false;
+  }
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
 export function Plant3DView() {
   const { lang, theme, t } = useWorkbench();
-  const { inputs, output, reactorMode, setReactorMode } = useSimulation();
+  const { inputs, output, reactorMode, reactorTempC, setReactorMode, setReactorTempC, updateInput } =
+    useSimulation();
   const [webglSupport] = useState(() => detectWebGLSupport());
 
   const [selectedModuleId, setSelectedModuleId] = useState<PlantModuleId | null>(null);
+  const [selectedValveId, setSelectedValveId] = useState<Valve3DId | null>(null);
   const [cameraPreset, setCameraPreset] = useState<CameraPresetId>('overview');
   const [cameraTrigger, setCameraTrigger] = useState(0);
   const [isXRay, setIsXRay] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(() => !prefersReducedMotionInitial());
+  const [activeLayers, setActiveLayers] = useState<Record<StreamId, boolean>>(() => ({
+    ...DEFAULT_ACTIVE_LAYERS,
+  }));
 
   const palette = useMemo(() => resolvePlant3DThemePalette(theme), [theme]);
+  const thermoPoint = useMemo(() => evaluateThermoPoint(reactorTempC, 1), [reactorTempC]);
+  const topology = useMemo(() => buildPlantTopology(inputs, output), [inputs, output]);
+  const valves = useMemo(() => buildValves3D(reactorMode), [reactorMode]);
+  const valveStates = useMemo(
+    () =>
+      resolveValveStates({
+        reactorMode,
+        isPlaying,
+        activeLayers,
+        regime: thermoPoint.regime,
+      }),
+    [reactorMode, isPlaying, activeLayers, thermoPoint.regime],
+  );
+
+  const co2MassFlowKgPerHr =
+    topology.streams.find((stream) => stream.id === 'co2_pure')?.massFlowKgPerHr ?? 0;
 
   useEffect(() => {
     const registry = createPlant3DDisposableRegistry();
@@ -49,12 +87,43 @@ export function Plant3DView() {
     setCameraTrigger((prev) => prev + 1);
   }, []);
 
+  const handleSelectModule = useCallback((id: PlantModuleId) => {
+    setSelectedModuleId(id);
+    setSelectedValveId(null);
+  }, []);
+
+  const handleSelectValve = useCallback((id: Valve3DId) => {
+    setSelectedValveId(id);
+    setSelectedModuleId(null);
+  }, []);
+
+  const handleCloseInspector = useCallback(() => {
+    setSelectedModuleId(null);
+    setSelectedValveId(null);
+  }, []);
+
+  const handleToggleLayer = useCallback((streamId: StreamId) => {
+    setActiveLayers((prev) => ({
+      ...prev,
+      [streamId]: !prev[streamId],
+    }));
+  }, []);
+
+  const handleCo2Change = useCallback(
+    (annualCo2Tonnes: number) => {
+      updateInput({ annualCo2Tonnes });
+    },
+    [updateInput],
+  );
+
   const copy = t.plant3d;
   const toolbarCopy = t.plantSimulator.plantExplorer.toolbar;
   const reactorShortLabel =
     reactorMode === 's-bosch' ? toolbarCopy.sBoschShort : toolbarCopy.singleStageShort;
   const reactorFullLabel =
     reactorMode === 's-bosch' ? toolbarCopy.sBoschLabel : toolbarCopy.singleStageLabel;
+
+  const hasInspectorSelection = selectedModuleId !== null || selectedValveId !== null;
 
   return (
     <section
@@ -146,55 +215,100 @@ export function Plant3DView() {
           </div>
         </div>
 
-        {/* 3D Canvas Stage + Positioned Inspector Overlay */}
-        <div className="plant3d-stage-box">
-          <div className="plant3d-canvas-wrap" data-testid="plant3d-canvas-wrap">
-            {webglSupport.supported ? (
-              <Canvas
-                data-testid="plant3d-canvas"
-                className="plant3d-canvas"
-                aria-label={copy.stage.canvasAriaLabel}
-                dpr={[1, 2]}
-                camera={{ position: [...CAMERA_PRESETS.overview.position], fov: 45 }}
-              >
-                <Plant3DScene
-                  reactorMode={reactorMode}
-                  selectedModuleId={selectedModuleId}
-                  onSelectModule={setSelectedModuleId}
-                  cameraPreset={cameraPreset}
-                  cameraTrigger={cameraTrigger}
-                  isXRay={isXRay}
-                  palette={palette}
-                />
-              </Canvas>
-            ) : (
-              <div
-                className="plant3d-fallback plant3d-webgl-fallback"
-                data-testid="plant3d-webgl-fallback"
-                role="status"
-              >
-                <h2 className="plant3d-fallback__title">
-                  <ChemText text={copy.stage.fallbackTitle} />
-                </h2>
-                <p className="plant3d-fallback__body">
-                  <ChemText text={copy.stage.fallbackBody} />
-                </p>
-                <p className="plant3d-fallback__note">
-                  <ChemText text={copy.stage.disposalNote} />
-                </p>
+        {/* 3D Canvas Stage + Edge Simulation Controls & Non-Obstructive HUD */}
+        <div className="plant3d-stage-layout">
+          <div className="plant3d-stage-main">
+            <div className="plant3d-stage-box">
+              <Plant3DRegimeHud
+                reactorTempC={reactorTempC}
+                regime={thermoPoint.regime}
+                valves={valves}
+                valveStates={valveStates}
+                selectedValveId={selectedValveId}
+                onSelectValve={handleSelectValve}
+                lang={lang}
+                t={t}
+              />
+
+              <div className="plant3d-canvas-wrap" data-testid="plant3d-canvas-wrap">
+                {webglSupport.supported ? (
+                  <Canvas
+                    data-testid="plant3d-canvas"
+                    className="plant3d-canvas"
+                    aria-label={copy.stage.canvasAriaLabel}
+                    dpr={[1, 2]}
+                    camera={{ position: [...CAMERA_PRESETS.overview.position], fov: 45 }}
+                  >
+                    <Plant3DScene
+                      reactorMode={reactorMode}
+                      reactorTempC={reactorTempC}
+                      regime={thermoPoint.regime}
+                      annualCo2Tonnes={inputs.annualCo2Tonnes}
+                      isPlaying={isPlaying}
+                      activeLayers={activeLayers}
+                      valveStates={valveStates}
+                      selectedModuleId={selectedModuleId}
+                      selectedValveId={selectedValveId}
+                      onSelectModule={handleSelectModule}
+                      onSelectValve={handleSelectValve}
+                      cameraPreset={cameraPreset}
+                      cameraTrigger={cameraTrigger}
+                      isXRay={isXRay}
+                      palette={palette}
+                    />
+                  </Canvas>
+                ) : (
+                  <div
+                    className="plant3d-fallback plant3d-webgl-fallback"
+                    data-testid="plant3d-webgl-fallback"
+                    role="status"
+                  >
+                    <h2 className="plant3d-fallback__title">
+                      <ChemText text={copy.stage.fallbackTitle} />
+                    </h2>
+                    <p className="plant3d-fallback__body">
+                      <ChemText text={copy.stage.fallbackBody} />
+                    </p>
+                    <p className="plant3d-fallback__note">
+                      <ChemText text={copy.stage.disposalNote} />
+                    </p>
+                  </div>
+                )}
               </div>
-            )}
+
+              {hasInspectorSelection && (
+                <Plant3DInspector
+                  selectedModuleId={selectedModuleId}
+                  selectedValveId={selectedValveId}
+                  valves={valves}
+                  valveStates={valveStates}
+                  topology={topology}
+                  reactorMode={reactorMode}
+                  onSelectModule={handleSelectModule}
+                  onSelectValve={handleSelectValve}
+                  onClose={handleCloseInspector}
+                  lang={lang}
+                  t={t}
+                />
+              )}
+            </div>
+
+            <Plant3DBalanceHud output={output} lang={lang} t={t} />
           </div>
 
-          {selectedModuleId && (
-            <Plant3DInspector
-              selectedModuleId={selectedModuleId}
-              reactorMode={reactorMode}
-              onClose={() => setSelectedModuleId(null)}
-              lang={lang}
-              t={t}
-            />
-          )}
+          <Plant3DControls
+            annualCo2Tonnes={inputs.annualCo2Tonnes}
+            co2MassFlowKgPerHr={co2MassFlowKgPerHr}
+            onCo2Change={handleCo2Change}
+            reactorTempC={reactorTempC}
+            onTempChange={setReactorTempC}
+            isPlaying={isPlaying}
+            onTogglePlay={() => setIsPlaying((prev) => !prev)}
+            activeLayers={activeLayers}
+            onToggleLayer={handleToggleLayer}
+            lang={lang}
+            t={t}
+          />
         </div>
 
         {/* Accessible 6-Module Quick Select Strip */}
@@ -210,7 +324,7 @@ export function Plant3DView() {
                   data-testid={`plant3d-unit-btn-${mod.id}`}
                   className="plant3d-unit-btn"
                   aria-pressed={selectedModuleId === mod.id}
-                  onClick={() => setSelectedModuleId(mod.id)}
+                  onClick={() => handleSelectModule(mod.id)}
                 >
                   <span className="plant3d-unit-btn__tag">{mod.tag}</span>
                   <span className="plant3d-unit-btn__name">

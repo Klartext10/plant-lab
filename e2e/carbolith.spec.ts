@@ -768,4 +768,126 @@ test.describe('CARBOLITH Workbench E2E', () => {
     }
     expect(new Set(audienceSnapshots).size).toBe(3);
   });
+
+  test('Tier 5 (R2-M1/M2/M3): Lazy 3D view renders WebGL plant, valves, streams, coupled HUD/sliders & unmounts cleanly', async ({
+    page,
+  }) => {
+    // 1. Start page (/) has zero <canvas> and nav-plant-3d sits at 2nd position
+    await expect(page.locator('canvas')).toHaveCount(0);
+    const navButtons = page.locator('[role="tablist"] [role="tab"]');
+    await expect(navButtons.nth(1)).toHaveAttribute('data-testid', 'nav-plant-3d');
+
+    // 2. Open 3D tab -> lazy-loaded WebGL canvas mounts cleanly without fallback
+    await page.getByTestId('nav-plant-3d').click();
+    await expect(page.getByTestId('nav-plant-3d')).toHaveAttribute('aria-selected', 'true');
+    const view3d = page.getByTestId('plant3d-view');
+    await expect(view3d).toBeVisible();
+    await expect(page.getByTestId('plant3d-webgl-fallback')).toHaveCount(0);
+
+    const canvas = page.locator('canvas').first();
+    await expect(canvas).toBeVisible();
+    const canvasBox = await canvas.boundingBox();
+    expect(canvasBox?.width ?? 0).toBeGreaterThan(200);
+    expect(canvasBox?.height ?? 0).toBeGreaterThan(200);
+
+    // Verify 0 px horizontal overflow & Unicode chemical typography
+    const viewportWidth = page.viewportSize()?.width;
+    const layout = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    }));
+    expect(layout.scrollWidth).toBeLessThanOrEqual(layout.clientWidth);
+    if (viewportWidth) {
+      expect(layout.scrollWidth).toBeLessThanOrEqual(viewportWidth);
+    }
+    await assertChemicalTypography(page);
+
+    // 3. Camera presets, X-Ray & Reactor Topology toggle
+    for (const presetId of ['reactor', 'electrolysis', 'carbon', 'overview'] as const) {
+      const btn = page.getByTestId(`plant3d-cam-${presetId}`);
+      await btn.scrollIntoViewIfNeeded();
+      await btn.click();
+      await expect(btn).toHaveAttribute('aria-pressed', 'true');
+    }
+
+    const xrayBtn = page.getByTestId('plant3d-xray-toggle');
+    await xrayBtn.scrollIntoViewIfNeeded();
+    await xrayBtn.click();
+    await expect(xrayBtn).toHaveAttribute('aria-pressed', 'true');
+    await xrayBtn.click();
+    await expect(xrayBtn).toHaveAttribute('aria-pressed', 'false');
+
+    await page.getByTestId('plant3d-reactor-single').click();
+    await expect(page.getByTestId('plant3d-valve-chip-v-401-sbosch')).toHaveClass(/is-closed/);
+    await page.getByTestId('plant3d-reactor-sbosch').click();
+    await expect(page.getByTestId('plant3d-valve-chip-v-401-sbosch')).toHaveClass(/is-open/);
+
+    // 4. CO₂ throughput slider -> HUD updates with exact stoichiometry
+    const co2Input = page.getByTestId('plant3d-input-co2');
+    await setRangeValue(co2Input, 1000);
+    await expect(page.getByTestId('plant3d-hud-h2')).toContainText(/91[,.]6/);
+    await expect(page.getByTestId('plant3d-hud-carbon')).toContainText(/272[,.]9/);
+    await expect(page.getByTestId('plant3d-hud-h2o')).toContainText(/818[,.]7/);
+
+    await setRangeValue(co2Input, 25000);
+    await expect(page.getByTestId('plant3d-hud-co2')).toContainText(/25\.000|25,000/);
+
+    // 5. Reactor temperature slider & regime badge updates (400 / 580 / 760 °C)
+    const tempInput = page.getByTestId('plant3d-input-temp');
+    const regimeBadge = page.getByTestId('plant3d-regime-badge');
+    await setRangeValue(tempInput, 400);
+    const regime400 = (await regimeBadge.innerText()).trim();
+    await setRangeValue(tempInput, 580);
+    const regime580 = (await regimeBadge.innerText()).trim();
+    await setRangeValue(tempInput, 760);
+    const regime760 = (await regimeBadge.innerText()).trim();
+    expect(new Set([regime400, regime580, regime760]).size).toBe(3);
+
+    // 6. Play/Pause & Stream Layer toggle + Valve inspection + Module bar
+    const playBtn = page.getByTestId('plant3d-play-toggle');
+    await playBtn.scrollIntoViewIfNeeded();
+    const initialPlay = await playBtn.getAttribute('aria-pressed');
+    await playBtn.click();
+    await expect(playBtn).toHaveAttribute(
+      'aria-pressed',
+      initialPlay === 'true' ? 'false' : 'true',
+    );
+    if (initialPlay === 'true') {
+      await playBtn.click();
+    }
+
+    const h2oLayer = page.getByTestId('plant3d-layer-h2o_recycle');
+    await h2oLayer.scrollIntoViewIfNeeded();
+    await h2oLayer.click();
+    await expect(h2oLayer).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.getByTestId('plant3d-valve-chip-v-501-h2o')).toHaveClass(/is-closed/);
+    await h2oLayer.click();
+    await expect(page.getByTestId('plant3d-valve-chip-v-501-h2o')).toHaveClass(/is-open/);
+
+    await page.getByTestId('plant3d-valve-chip-v-501-h2o').click();
+    const inspector = page.getByTestId('plant3d-inspector');
+    await expect(inspector).toBeVisible();
+    await expect(inspector).toContainText('V-501');
+
+    // On Desktop, verify HUD and Inspector do not overlap and fit cleanly
+    if ((viewportWidth ?? 0) >= 1024) {
+      const hudBox = await page.getByTestId('plant3d-regime-hud').boundingBox();
+      const inspBox = await inspector.boundingBox();
+      if (hudBox && inspBox) {
+        expect(hudBox.x + hudBox.width).toBeLessThanOrEqual(inspBox.x);
+      }
+    }
+
+    await page.getByTestId('plant3d-unit-btn-bosch-reactor').click();
+    await expect(inspector).toContainText('U-400');
+    await page.getByTestId('plant3d-inspector-close').click();
+    await expect(inspector).toHaveCount(0);
+
+    // 7. Return to Start Page (/) and verify clean unmount of 3D view & canvas
+    await page.getByTestId('nav-plant-explorer').click();
+    await expect(page.getByTestId('plant-pid-svg')).toBeVisible();
+    await expect(page.getByTestId('plant3d-view')).toHaveCount(0);
+    await expect(page.locator('canvas')).toHaveCount(0);
+  });
 });
+

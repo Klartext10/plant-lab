@@ -284,3 +284,16 @@ export interface ComparisonScenario {
   takeawayEn: string;
   recommendedTech: ComparisonTechId;
 }
+
+export type Valve3DId =
+  | 'v-201-co2'
+  | 'v-301-h2'
+  | 'v-401-sbosch'
+  | 'v-402-recycle'
+  | 'v-501-h2o'
+  | 'v-601-carbon';
+
+export type ValveState = 'open' | 'throttled' | 'closed';
+
+export type ValveActuatorType = 'control' | 'handwheel' | 'lockhopper';
+

@@ -1,10 +1,18 @@
-import type { ThreeEvent } from '@react-three/fiber';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useFrame, type ThreeEvent } from '@react-three/fiber';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
-import type { PlantModuleId, ReactorMode } from '../../domain/types';
+import type {
+  PlantModuleId,
+  ReactorMode,
+  StreamId,
+  ThermoRegimeId,
+} from '../../domain/types';
 import {
   MODULE_3D_LAYOUT,
+  buildPipeFlanges3D,
   buildPipeRoutes3D,
+  buildPipeSupports3D,
+  resolveReactorThermalVisual,
   type Module3DLayoutSpec,
 } from './plant3dLayout';
 import type { Plant3DThemePalette } from './themePalette3d';
@@ -12,11 +20,17 @@ import { createPlant3DDisposableRegistry } from './webglLifecycle';
 
 export interface Plant3DModulesProps {
   reactorMode: ReactorMode;
+  reactorTempC: number;
+  regime: ThermoRegimeId;
+  activeLayers: Readonly<Record<StreamId, boolean>>;
+  isPlaying: boolean;
   selectedModuleId: PlantModuleId | null;
   onSelectModule: (id: PlantModuleId) => void;
   isXRay: boolean;
   palette: Plant3DThemePalette;
 }
+
+const UP_VECTOR = new THREE.Vector3(0, 1, 0);
 
 function SkidContainerShell({
   layout,
@@ -135,12 +149,19 @@ function SkidContainerShell({
 
 export function Plant3DModules({
   reactorMode,
+  reactorTempC,
+  regime,
+  activeLayers,
+  isPlaying,
   selectedModuleId,
   onSelectModule,
   isXRay,
   palette,
 }: Plant3DModulesProps) {
   const [hoveredId, setHoveredId] = useState<PlantModuleId | null>(null);
+  const u300LiquidRef = useRef<THREE.Mesh | null>(null);
+  const u500LiquidRef = useRef<THREE.Mesh | null>(null);
+  const pulseTimeRef = useRef(0);
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
@@ -169,19 +190,57 @@ export function Plant3DModules({
     setHoveredId((prev) => (prev === id ? null : prev));
   }, []);
 
-  const pipeMeshes = useMemo(() => {
+  useFrame((_, delta) => {
+    if (isPlaying) {
+      pulseTimeRef.current += Math.min(delta, 0.05) * 2.2;
+    }
+    const h2oActive = isPlaying && activeLayers.h2o_recycle;
+    const wave = h2oActive ? Math.sin(pulseTimeRef.current) * 0.045 : 0;
+    if (u300LiquidRef.current) {
+      u300LiquidRef.current.scale.set(1, 1 + wave, 1);
+      u300LiquidRef.current.position.y = 0.85 + wave * 0.15;
+    }
+    if (u500LiquidRef.current) {
+      u500LiquidRef.current.scale.set(1, 1 - wave * 0.8, 1);
+      u500LiquidRef.current.position.y = 0.65 - wave * 0.12;
+    }
+  });
+
+  const { pipeMeshes, pipeFlanges, pipeSupports } = useMemo(() => {
     const routes = buildPipeRoutes3D(reactorMode);
-    return routes.map((route) => {
+    const meshes = routes.map((route) => {
       const curvePoints = route.points.map((pt) => new THREE.Vector3(pt[0], pt[1], pt[2]));
       const curve = new THREE.CatmullRomCurve3(curvePoints, false, 'catmullrom', 0.12);
       const tubularSegments = Math.max(12, route.points.length * 10);
       const geometry = new THREE.TubeGeometry(curve, tubularSegments, route.radius, 12, false);
       return {
         id: route.id,
+        streamId: route.streamId,
         color: palette[route.accentKey],
         geometry,
       };
     });
+
+    const dirVec = new THREE.Vector3();
+    const quat = new THREE.Quaternion();
+    const flanges = buildPipeFlanges3D(routes).map((flange) => {
+      dirVec.set(flange.axisDir[0], flange.axisDir[1], flange.axisDir[2]).normalize();
+      quat.setFromUnitVectors(UP_VECTOR, dirVec);
+      return {
+        id: flange.id,
+        position: flange.position,
+        quaternion: [quat.x, quat.y, quat.z, quat.w] as const,
+        radius: flange.radius,
+      };
+    });
+
+    const supports = buildPipeSupports3D(reactorMode);
+
+    return {
+      pipeMeshes: meshes,
+      pipeFlanges: flanges,
+      pipeSupports: supports,
+    };
   }, [reactorMode, palette]);
 
   useEffect(() => {
@@ -193,6 +252,11 @@ export function Plant3DModules({
       registry.disposeAll();
     };
   }, [pipeMeshes]);
+
+  const thermal = useMemo(
+    () => resolveReactorThermalVisual(reactorTempC, regime, palette),
+    [reactorTempC, regime, palette],
+  );
 
   const shellOpacity = isXRay ? 0.2 : 0.92;
   const shellTransparent = isXRay;
@@ -207,18 +271,50 @@ export function Plant3DModules({
 
   return (
     <group>
-      {/* Interconnecting 3D Process Pipes */}
+      {/* Interconnecting Translucent Process Pipes (revealing live internal media streams) */}
       <group>
-        {pipeMeshes.map((pipe) => (
-          <mesh key={pipe.id} geometry={pipe.geometry}>
-            <meshStandardMaterial
-              color={pipe.color}
-              metalness={0.35}
-              roughness={0.35}
-              emissive={pipe.color}
-              emissiveIntensity={0.12}
-            />
+        {pipeMeshes.map((pipe) => {
+          const isLayerActive = activeLayers[pipe.streamId];
+          return (
+            <mesh key={pipe.id} geometry={pipe.geometry}>
+              <meshStandardMaterial
+                color={isLayerActive ? pipe.color : palette.borderSubtle}
+                metalness={0.35}
+                roughness={0.3}
+                emissive={isLayerActive ? pipe.color : '#000000'}
+                emissiveIntensity={isLayerActive ? 0.16 : 0}
+                transparent
+                opacity={isLayerActive ? (isXRay ? 0.24 : 0.42) : 0.14}
+                depthWrite={false}
+              />
+            </mesh>
+          );
+        })}
+
+        {/* Bolted Pipe End Flanges */}
+        {pipeFlanges.map((flange) => (
+          <mesh
+            key={flange.id}
+            position={flange.position}
+            quaternion={flange.quaternion}
+          >
+            <cylinderGeometry args={[flange.radius, flange.radius, 0.045, 14]} />
+            <meshStandardMaterial color={palette.borderStrong} metalness={0.75} roughness={0.28} />
           </mesh>
+        ))}
+
+        {/* Vertical Steel Pipe-Rack Stanchions */}
+        {pipeSupports.map((sup) => (
+          <group key={sup.id} position={[sup.x, 0, sup.z]}>
+            <mesh position={[0, sup.topY / 2, 0]}>
+              <cylinderGeometry args={[0.032, 0.038, sup.topY, 8]} />
+              <meshStandardMaterial color={palette.borderStrong} metalness={0.65} roughness={0.4} />
+            </mesh>
+            <mesh position={[0, 0.025, 0]}>
+              <boxGeometry args={[0.18, 0.05, 0.18]} />
+              <meshStandardMaterial color={palette.bgSurface2} metalness={0.6} roughness={0.45} />
+            </mesh>
+          </group>
         ))}
       </group>
 
@@ -237,9 +333,14 @@ export function Plant3DModules({
           isSelected={selectedModuleId === u100.id}
           isHovered={hoveredId === u100.id}
         />
-        {/* Ceramic baghouse filter housing */}
-        <mesh position={[-0.65, 1.05, 0]}>
-          <boxGeometry args={[0.95, 1.6, 1.35]} />
+        {/* Raw flue-gas inlet nozzle & duct flange */}
+        <mesh position={[-1.25, 1.45, 0]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.14, 0.18, 0.34, 14]} />
+          <meshStandardMaterial color={palette.borderStrong} metalness={0.6} roughness={0.35} />
+        </mesh>
+        {/* Ceramic baghouse filter housing + conical ash hopper */}
+        <mesh position={[-0.65, 1.12, 0]}>
+          <boxGeometry args={[0.95, 1.45, 1.35]} />
           <meshStandardMaterial
             color={palette.bgSurface1}
             metalness={0.4}
@@ -249,18 +350,22 @@ export function Plant3DModules({
             depthWrite={shellDepthWrite}
           />
         </mesh>
+        <mesh position={[-0.65, 0.28, 0]} rotation={[Math.PI, 0, 0]}>
+          <coneGeometry args={[0.42, 0.32, 4]} />
+          <meshStandardMaterial color={palette.bgSurface2} metalness={0.5} roughness={0.45} />
+        </mesh>
         {/* Internal ceramic candle filters (revealed in X-Ray) */}
         {[-0.85, -0.45].map((cx) =>
           [-0.3, 0.3].map((cz) => (
-            <mesh key={`${cx}-${cz}`} position={[cx, 1.0, cz]}>
-              <cylinderGeometry args={[0.075, 0.075, 1.2, 12]} />
+            <mesh key={`${cx}-${cz}`} position={[cx, 1.08, cz]}>
+              <cylinderGeometry args={[0.075, 0.075, 1.15, 12]} />
               <meshStandardMaterial color={palette.accentThermal} metalness={0.2} roughness={0.5} />
             </mesh>
           )),
         )}
-        {/* Caustic FGD Scrubber & ZnO/DeOxo Guard Column */}
+        {/* Caustic FGD Scrubber with demister dome & ZnO/DeOxo Guard Column */}
         <mesh position={[0.45, 1.1, -0.25]}>
-          <cylinderGeometry args={[0.36, 0.36, 1.7, 20]} />
+          <cylinderGeometry args={[0.36, 0.36, 1.65, 20]} />
           <meshStandardMaterial
             color={palette.accentThermal}
             metalness={0.35}
@@ -269,6 +374,10 @@ export function Plant3DModules({
             opacity={shellOpacity}
             depthWrite={shellDepthWrite}
           />
+        </mesh>
+        <mesh position={[0.45, 1.92, -0.25]}>
+          <sphereGeometry args={[0.35, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
+          <meshStandardMaterial color={palette.accentThermal} metalness={0.45} roughness={0.35} />
         </mesh>
         <mesh position={[0.45, 1.0, 0.52]}>
           <cylinderGeometry args={[0.24, 0.24, 1.35, 16]} />
@@ -291,9 +400,9 @@ export function Plant3DModules({
           isSelected={selectedModuleId === u200.id}
           isHovered={hoveredId === u200.id}
         />
-        {/* Absorber Tower */}
-        <mesh position={[-0.6, 1.32, -0.15]}>
-          <cylinderGeometry args={[0.44, 0.44, 2.25, 24]} />
+        {/* Absorber Tower + hemispherical head */}
+        <mesh position={[-0.6, 1.28, -0.15]}>
+          <cylinderGeometry args={[0.44, 0.44, 2.15, 24]} />
           <meshStandardMaterial
             color={palette.accentPrimary}
             metalness={0.35}
@@ -303,9 +412,13 @@ export function Plant3DModules({
             depthWrite={shellDepthWrite}
           />
         </mesh>
-        {/* Desorber / Stripper Tower */}
-        <mesh position={[0.55, 1.25, -0.15]}>
-          <cylinderGeometry args={[0.38, 0.38, 2.05, 24]} />
+        <mesh position={[-0.6, 2.35, -0.15]}>
+          <sphereGeometry args={[0.43, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
+          <meshStandardMaterial color={palette.accentPrimary} metalness={0.45} roughness={0.32} />
+        </mesh>
+        {/* Desorber / Stripper Tower + hemispherical head */}
+        <mesh position={[0.55, 1.22, -0.15]}>
+          <cylinderGeometry args={[0.38, 0.38, 1.98, 24]} />
           <meshStandardMaterial
             color={palette.accentPrimary}
             metalness={0.4}
@@ -314,6 +427,15 @@ export function Plant3DModules({
             opacity={shellOpacity}
             depthWrite={shellDepthWrite}
           />
+        </mesh>
+        <mesh position={[0.55, 2.21, -0.15]}>
+          <sphereGeometry args={[0.37, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
+          <meshStandardMaterial color={palette.accentPrimary} metalness={0.45} roughness={0.32} />
+        </mesh>
+        {/* Lean/Rich amine cross-connect header */}
+        <mesh position={[-0.02, 0.8, -0.15]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.055, 0.055, 0.9, 10]} />
+          <meshStandardMaterial color={palette.borderStrong} metalness={0.65} roughness={0.3} />
         </mesh>
         {/* Internal Packing Trays (highlighted in X-Ray) */}
         {[0.7, 1.15, 1.6, 2.0].map((py) => (
@@ -328,10 +450,18 @@ export function Plant3DModules({
             </mesh>
           </group>
         ))}
-        {/* Reboiler Drum */}
+        {/* Reboiler Drum + flange end caps */}
         <mesh position={[0.55, 0.45, 0.65]} rotation={[0, 0, Math.PI / 2]}>
           <cylinderGeometry args={[0.22, 0.22, 0.9, 16]} />
           <meshStandardMaterial color={palette.accentHeat} metalness={0.45} roughness={0.35} />
+        </mesh>
+        <mesh position={[0.1, 0.45, 0.65]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.26, 0.26, 0.05, 16]} />
+          <meshStandardMaterial color={palette.borderStrong} metalness={0.7} roughness={0.3} />
+        </mesh>
+        <mesh position={[1.0, 0.45, 0.65]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.26, 0.26, 0.05, 16]} />
+          <meshStandardMaterial color={palette.borderStrong} metalness={0.7} roughness={0.3} />
         </mesh>
       </group>
 
@@ -362,6 +492,15 @@ export function Plant3DModules({
             depthWrite={shellDepthWrite}
           />
         </mesh>
+        {/* DC Power Rectifier Cabinet & Busbars */}
+        <mesh position={[-1.28, 0.95, 0]}>
+          <boxGeometry args={[0.32, 1.32, 1.05]} />
+          <meshStandardMaterial color={palette.bgSurface2} metalness={0.5} roughness={0.4} />
+        </mesh>
+        <mesh position={[-0.45, 1.6, 0.28]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.045, 0.045, 1.35, 10]} />
+          <meshStandardMaterial color={palette.accentHydrogen} metalness={0.65} roughness={0.28} />
+        </mesh>
         {/* Internal PEM Bipolar Cell Plates */}
         {[-0.95, -0.75, -0.55, -0.35, -0.15, 0.05].map((px) => (
           <mesh key={px} position={[px, 0.9, 0]}>
@@ -373,21 +512,32 @@ export function Plant3DModules({
             />
           </mesh>
         ))}
-        {/* DI Water Polisher Tank & Separator */}
+        {/* DI Water Polisher Tank & Animated Liquid Water Level */}
         <mesh position={[0.85, 0.95, 0.2]}>
           <cylinderGeometry args={[0.38, 0.38, 1.45, 20]} />
           <meshStandardMaterial
             color={palette.accentH2o}
             metalness={0.3}
-            roughness={0.35}
-            transparent={shellTransparent}
-            opacity={shellOpacity}
-            depthWrite={shellDepthWrite}
+            roughness={0.3}
+            transparent
+            opacity={isXRay ? 0.22 : 0.45}
+            depthWrite={false}
           />
         </mesh>
-        <mesh position={[0.85, 0.85, 0.2]}>
-          <cylinderGeometry args={[0.26, 0.26, 0.95, 16]} />
-          <meshStandardMaterial color={palette.accentH2o} metalness={0.1} roughness={0.25} />
+        <mesh ref={u300LiquidRef} position={[0.85, 0.85, 0.2]}>
+          <cylinderGeometry args={[0.29, 0.29, 0.92, 18]} />
+          <meshStandardMaterial
+            color={palette.accentH2o}
+            metalness={0.1}
+            roughness={0.18}
+            emissive={palette.accentH2o}
+            emissiveIntensity={activeLayers.h2o_recycle ? 0.24 : 0.05}
+          />
+        </mesh>
+        {/* Feedwater Circulation Pump Skid */}
+        <mesh position={[0.92, 0.36, -0.55]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.16, 0.16, 0.42, 14]} />
+          <meshStandardMaterial color={palette.borderStrong} metalness={0.65} roughness={0.3} />
         </mesh>
       </group>
 
@@ -409,9 +559,9 @@ export function Plant3DModules({
 
         {reactorMode === 's-bosch' ? (
           <group name="reactor-topology-sbosch">
-            {/* Stage 1: U-400A RWGS Reactor */}
+            {/* Stage 1: U-400A RWGS Reactor + Domed Cap & Thermal Collar */}
             <mesh position={[-1.05, 1.25, 0]}>
-              <cylinderGeometry args={[0.42, 0.42, 1.95, 24]} />
+              <cylinderGeometry args={[0.42, 0.42, 1.9, 24]} />
               <meshStandardMaterial
                 color={palette.accentThermal}
                 metalness={0.45}
@@ -421,14 +571,26 @@ export function Plant3DModules({
                 depthWrite={shellDepthWrite}
               />
             </mesh>
+            <mesh position={[-1.05, 2.2, 0]}>
+              <sphereGeometry args={[0.41, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
+              <meshStandardMaterial color={palette.accentThermal} metalness={0.5} roughness={0.32} />
+            </mesh>
+            <mesh position={[-1.05, 1.25, 0]} rotation={[Math.PI / 2, 0, 0]}>
+              <torusGeometry args={[0.44, 0.032, 10, 24]} />
+              <meshStandardMaterial
+                color={thermal.ringColor}
+                emissive={thermal.glowColor}
+                emissiveIntensity={thermal.emissiveIntensity}
+              />
+            </mesh>
             {/* RWGS internal heating tubes */}
             {[-1.18, -0.92].map((tx) => (
               <mesh key={tx} position={[tx, 1.25, 0]}>
                 <cylinderGeometry args={[0.08, 0.08, 1.55, 12]} />
                 <meshStandardMaterial
                   color={palette.accentHeat}
-                  emissive={palette.accentThermal}
-                  emissiveIntensity={0.4}
+                  emissive={thermal.glowColor}
+                  emissiveIntensity={thermal.emissiveIntensity + 0.15}
                 />
               </mesh>
             ))}
@@ -439,20 +601,26 @@ export function Plant3DModules({
               <meshStandardMaterial
                 color={palette.accentH2o}
                 metalness={0.35}
-                roughness={0.35}
-                transparent={shellTransparent}
-                opacity={shellOpacity}
-                depthWrite={shellDepthWrite}
+                roughness={0.3}
+                transparent
+                opacity={isXRay ? 0.2 : 0.46}
+                depthWrite={false}
               />
             </mesh>
             <mesh position={[0, 0.72, 0.15]}>
-              <cylinderGeometry args={[0.21, 0.21, 0.5, 16]} />
-              <meshStandardMaterial color={palette.accentH2o} metalness={0.1} roughness={0.2} />
+              <cylinderGeometry args={[0.22, 0.22, 0.52, 16]} />
+              <meshStandardMaterial
+                color={palette.accentH2o}
+                metalness={0.1}
+                roughness={0.18}
+                emissive={palette.accentH2o}
+                emissiveIntensity={0.22}
+              />
             </mesh>
 
-            {/* Stage 2: U-400B Carbon Formation Reactor (CFR) */}
+            {/* Stage 2: U-400B Carbon Formation Reactor (CFR) + Thermal Zone Band */}
             <mesh position={[1.05, 1.28, 0]}>
-              <cylinderGeometry args={[0.48, 0.44, 2.0, 24]} />
+              <cylinderGeometry args={[0.48, 0.44, 1.96, 24]} />
               <meshStandardMaterial
                 color={palette.accentSyngas}
                 metalness={0.45}
@@ -462,10 +630,28 @@ export function Plant3DModules({
                 depthWrite={shellDepthWrite}
               />
             </mesh>
+            <mesh position={[1.05, 2.26, 0]}>
+              <sphereGeometry args={[0.47, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
+              <meshStandardMaterial color={palette.borderStrong} metalness={0.65} roughness={0.3} />
+            </mesh>
+            <mesh position={[1.05, 1.32, 0]} rotation={[Math.PI / 2, 0, 0]}>
+              <torusGeometry args={[0.5, 0.036, 10, 24]} />
+              <meshStandardMaterial
+                color={thermal.ringColor}
+                emissive={thermal.glowColor}
+                emissiveIntensity={thermal.emissiveIntensity}
+              />
+            </mesh>
             {/* Internal Fe catalyst cartridges + deposited C(s) core */}
             <mesh position={[1.05, 1.25, 0]}>
               <cylinderGeometry args={[0.28, 0.28, 1.45, 16]} />
-              <meshStandardMaterial color={palette.accentThermal} metalness={0.5} roughness={0.4} />
+              <meshStandardMaterial
+                color={thermal.glowColor}
+                metalness={0.45}
+                roughness={0.38}
+                emissive={thermal.glowColor}
+                emissiveIntensity={thermal.emissiveIntensity}
+              />
             </mesh>
             <mesh position={[1.05, 0.65, 0]}>
               <coneGeometry args={[0.32, 0.45, 16]} />
@@ -474,9 +660,9 @@ export function Plant3DModules({
           </group>
         ) : (
           <group name="reactor-topology-single">
-            {/* Single-stage Bosch pressure vessel */}
-            <mesh position={[0, 1.28, 0]}>
-              <cylinderGeometry args={[0.72, 0.66, 2.05, 28]} />
+            {/* Single-stage Bosch pressure vessel + dome cap + thermal zone ring */}
+            <mesh position={[0, 1.26, 0]}>
+              <cylinderGeometry args={[0.72, 0.66, 1.98, 28]} />
               <meshStandardMaterial
                 color={palette.accentPrimary}
                 metalness={0.45}
@@ -486,16 +672,34 @@ export function Plant3DModules({
                 depthWrite={shellDepthWrite}
               />
             </mesh>
+            <mesh position={[0, 2.24, 0]}>
+              <sphereGeometry args={[0.71, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
+              <meshStandardMaterial color={palette.borderStrong} metalness={0.65} roughness={0.3} />
+            </mesh>
+            {/* Top bypass header stub holding V-401 in single-stage mode */}
+            <mesh position={[0, 2.45, 0]} rotation={[0, 0, Math.PI / 2]}>
+              <cylinderGeometry args={[0.065, 0.065, 0.95, 12]} />
+              <meshStandardMaterial color={palette.borderStrong} metalness={0.65} roughness={0.35} />
+            </mesh>
+            {/* Thermal zone indicator band */}
+            <mesh position={[0, 1.32, 0]} rotation={[Math.PI / 2, 0, 0]}>
+              <torusGeometry args={[0.74, 0.04, 10, 28]} />
+              <meshStandardMaterial
+                color={thermal.ringColor}
+                emissive={thermal.glowColor}
+                emissiveIntensity={thermal.emissiveIntensity}
+              />
+            </mesh>
             {/* Internal Alloy 800H core & 3 Fe-catalyst cartridge bundles */}
             {[-0.28, 0, 0.28].map((cx) => (
               <mesh key={cx} position={[cx, 1.28, 0]}>
                 <cylinderGeometry args={[0.11, 0.11, 1.6, 14]} />
                 <meshStandardMaterial
-                  color={palette.accentThermal}
-                  metalness={0.5}
+                  color={thermal.glowColor}
+                  metalness={0.45}
                   roughness={0.35}
-                  emissive={palette.accentThermal}
-                  emissiveIntensity={0.25}
+                  emissive={thermal.glowColor}
+                  emissiveIntensity={thermal.emissiveIntensity}
                 />
               </mesh>
             ))}
@@ -522,7 +726,7 @@ export function Plant3DModules({
           isSelected={selectedModuleId === u500.id}
           isHovered={hoveredId === u500.id}
         />
-        {/* Shell-and-tube Recuperator */}
+        {/* Shell-and-tube Recuperator + flanged bonnets */}
         <mesh position={[-0.4, 1.15, -0.2]} rotation={[0, 0, Math.PI / 2]}>
           <cylinderGeometry args={[0.42, 0.42, 1.55, 22]} />
           <meshStandardMaterial
@@ -534,7 +738,19 @@ export function Plant3DModules({
             depthWrite={shellDepthWrite}
           />
         </mesh>
-        {/* Internal Heat-Exchanger Tube Bundle (visible in X-Ray) */}
+        {[-1.18, 0.38].map((bx) => (
+          <mesh key={bx} position={[bx, 1.15, -0.2]} rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[0.46, 0.46, 0.06, 20]} />
+            <meshStandardMaterial color={palette.borderStrong} metalness={0.75} roughness={0.28} />
+          </mesh>
+        ))}
+        {/* Internal Baffle Plates & Tube Bundle (visible in X-Ray) */}
+        {[-0.8, -0.4, 0].map((bx) => (
+          <mesh key={bx} position={[bx, 1.15, -0.2]} rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[0.37, 0.37, 0.04, 16]} />
+            <meshStandardMaterial color={palette.borderStrong} metalness={0.5} roughness={0.4} />
+          </mesh>
+        ))}
         {[
           [0, 0.16],
           [0, -0.16],
@@ -550,21 +766,27 @@ export function Plant3DModules({
             <meshStandardMaterial color={palette.accentThermal} metalness={0.65} roughness={0.25} />
           </mesh>
         ))}
-        {/* Vertical Condenser & Knockout Separator */}
+        {/* Vertical Condenser & Dynamic Knockout Sump */}
         <mesh position={[0.75, 0.95, 0.3]}>
           <cylinderGeometry args={[0.36, 0.36, 1.4, 20]} />
           <meshStandardMaterial
             color={palette.accentH2o}
             metalness={0.35}
-            roughness={0.35}
-            transparent={shellTransparent}
-            opacity={shellOpacity}
-            depthWrite={shellDepthWrite}
+            roughness={0.3}
+            transparent
+            opacity={isXRay ? 0.22 : 0.48}
+            depthWrite={false}
           />
         </mesh>
-        <mesh position={[0.75, 0.65, 0.3]}>
-          <cylinderGeometry args={[0.25, 0.25, 0.5, 16]} />
-          <meshStandardMaterial color={palette.accentH2o} metalness={0.1} roughness={0.2} />
+        <mesh ref={u500LiquidRef} position={[0.75, 0.65, 0.3]}>
+          <cylinderGeometry args={[0.27, 0.27, 0.56, 18]} />
+          <meshStandardMaterial
+            color={palette.accentH2o}
+            metalness={0.1}
+            roughness={0.16}
+            emissive={palette.accentH2o}
+            emissiveIntensity={activeLayers.h2o_recycle ? 0.26 : 0.06}
+          />
         </mesh>
       </group>
 
@@ -583,7 +805,7 @@ export function Plant3DModules({
           isSelected={selectedModuleId === u600.id}
           isHovered={hoveredId === u600.id}
         />
-        {/* Solid Carbon Silo Cylinder */}
+        {/* Solid Carbon Silo Cylinder + Structural Support Legs + Roof Vent Filter */}
         <mesh position={[0.15, 1.72, 0]}>
           <cylinderGeometry args={[0.68, 0.68, 1.55, 24]} />
           <meshStandardMaterial
@@ -595,6 +817,21 @@ export function Plant3DModules({
             depthWrite={shellDepthWrite}
           />
         </mesh>
+        <mesh position={[0.15, 2.58, 0]}>
+          <cylinderGeometry args={[0.18, 0.22, 0.22, 16]} />
+          <meshStandardMaterial color={palette.borderStrong} metalness={0.65} roughness={0.35} />
+        </mesh>
+        {[
+          [-0.36, -0.36],
+          [0.66, -0.36],
+          [-0.36, 0.36],
+          [0.66, 0.36],
+        ].map(([lx, lz], idx) => (
+          <mesh key={idx} position={[lx, 0.52, lz]}>
+            <cylinderGeometry args={[0.045, 0.055, 0.72, 8]} />
+            <meshStandardMaterial color={palette.borderStrong} metalness={0.65} roughness={0.35} />
+          </mesh>
+        ))}
         {/* Silo Conical Hopper */}
         <mesh position={[0.15, 0.68, 0]} rotation={[Math.PI, 0, 0]}>
           <coneGeometry args={[0.68, 0.58, 24]} />
@@ -607,7 +844,7 @@ export function Plant3DModules({
             depthWrite={shellDepthWrite}
           />
         </mesh>
-        {/* Internal Solid Carbon Pile + Magnetic Separator Core (visible in X-Ray) */}
+        {/* Internal Solid Carbon Pile + Magnetic Separator Core & Cooled Screw Barrel */}
         <mesh position={[0.15, 1.38, 0]}>
           <coneGeometry args={[0.52, 0.95, 20]} />
           <meshStandardMaterial color="#1e242c" roughness={0.9} metalness={0.1} />
@@ -616,7 +853,13 @@ export function Plant3DModules({
           <cylinderGeometry args={[0.24, 0.24, 1.15, 16]} />
           <meshStandardMaterial color={palette.accentPrimary} metalness={0.5} roughness={0.35} />
         </mesh>
+        {/* Inlet cooled screw conveyor barrel & flange */}
+        <mesh position={[-0.75, 1.1, 0]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.12, 0.12, 0.7, 14]} />
+          <meshStandardMaterial color={palette.borderStrong} metalness={0.65} roughness={0.35} />
+        </mesh>
       </group>
     </group>
   );
 }
+

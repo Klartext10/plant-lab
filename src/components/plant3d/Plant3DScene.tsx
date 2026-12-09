@@ -1,13 +1,34 @@
-import type { PlantModuleId, ReactorMode } from '../../domain/types';
+import { useMemo } from 'react';
+import type {
+  PlantModuleId,
+  ReactorMode,
+  StreamId,
+  ThermoRegimeId,
+  Valve3DId,
+} from '../../domain/types';
 import { Plant3DCameraRig } from './Plant3DCameraRig';
 import { Plant3DModules } from './Plant3DModules';
-import type { CameraPresetId } from './plant3dLayout';
+import { Plant3DStreams } from './Plant3DStreams';
+import { Plant3DValves } from './Plant3DValves';
+import {
+  resolveReactorThermalVisual,
+  type CameraPresetId,
+  type ValveRuntimeStatus,
+} from './plant3dLayout';
 import type { Plant3DThemePalette } from './themePalette3d';
 
 export interface Plant3DSceneProps {
   reactorMode: ReactorMode;
+  reactorTempC: number;
+  regime: ThermoRegimeId;
+  annualCo2Tonnes: number;
+  isPlaying: boolean;
+  activeLayers: Readonly<Record<StreamId, boolean>>;
+  valveStates: Readonly<Record<Valve3DId, ValveRuntimeStatus>>;
   selectedModuleId: PlantModuleId | null;
+  selectedValveId: Valve3DId | null;
   onSelectModule: (id: PlantModuleId) => void;
+  onSelectValve: (id: Valve3DId) => void;
   cameraPreset: CameraPresetId;
   cameraTrigger: number;
   isXRay: boolean;
@@ -16,13 +37,26 @@ export interface Plant3DSceneProps {
 
 export function Plant3DScene({
   reactorMode,
+  reactorTempC,
+  regime,
+  annualCo2Tonnes,
+  isPlaying,
+  activeLayers,
+  valveStates,
   selectedModuleId,
+  selectedValveId,
   onSelectModule,
+  onSelectValve,
   cameraPreset,
   cameraTrigger,
   isXRay,
   palette,
 }: Plant3DSceneProps) {
+  const thermal = useMemo(
+    () => resolveReactorThermalVisual(reactorTempC, regime, palette),
+    [reactorTempC, regime, palette],
+  );
+
   return (
     <>
       <color attach="background" args={[palette.bgCanvas]} />
@@ -32,7 +66,11 @@ export function Plant3DScene({
       <hemisphereLight args={[palette.textPrimary, palette.bgSurface2, 0.65]} />
       <directionalLight position={[10, 14, 9]} intensity={1.35} color={palette.textPrimary} />
       <directionalLight position={[-8, 6, -7]} intensity={0.45} color={palette.accentPrimary} />
-      <pointLight position={[2.1, 4.2, -2.1]} intensity={1.1} color={palette.accentThermal} />
+      <pointLight
+        position={[2.1, 4.2, -2.1]}
+        intensity={thermal.lightIntensity}
+        color={thermal.glowColor}
+      />
 
       {/* Industrial Plant Concrete / Steel Pad & Grid */}
       <mesh position={[0.2, -0.05, 0.1]} receiveShadow>
@@ -48,9 +86,29 @@ export function Plant3DScene({
 
       <Plant3DModules
         reactorMode={reactorMode}
+        reactorTempC={reactorTempC}
+        regime={regime}
+        activeLayers={activeLayers}
+        isPlaying={isPlaying}
         selectedModuleId={selectedModuleId}
         onSelectModule={onSelectModule}
         isXRay={isXRay}
+        palette={palette}
+      />
+
+      <Plant3DValves
+        reactorMode={reactorMode}
+        valveStates={valveStates}
+        selectedValveId={selectedValveId}
+        onSelectValve={onSelectValve}
+        palette={palette}
+      />
+
+      <Plant3DStreams
+        reactorMode={reactorMode}
+        annualCo2Tonnes={annualCo2Tonnes}
+        isPlaying={isPlaying}
+        activeLayers={activeLayers}
         palette={palette}
       />
     </>

@@ -295,7 +295,7 @@
     top: var(--space-3);
     right: var(--space-3);
     z-index: 5;
-    width: min(350px, 42%);
+    width: min(325px, 41%);
     max-height: calc(100% - 24px);
     overflow-y: auto;
     background: var(--bg-header);
@@ -390,6 +390,339 @@
   line-height: 1.35;
 }
 
+.plant3d-inspector__valves {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.plant3d-inspector__valve-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-1);
+  color: var(--text-primary);
+  font-size: 11px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.plant3d-inspector__valve-row:hover {
+  border-color: var(--accent-primary);
+  background: var(--bg-surface-3);
+}
+
+.plant3d-inspector__jump {
+  width: 100%;
+  justify-content: space-between;
+}
+
+/* M3 Stage Grid, Edge Controls & Compact HUD */
+.plant3d-stage-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+@media (min-width: 1180px) {
+  .plant3d-stage-layout {
+    grid-template-columns: minmax(0, 1fr) 286px;
+    align-items: start;
+  }
+}
+
+.plant3d-stage-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.plant3d-regime-hud {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-header);
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  .plant3d-regime-hud {
+    position: absolute;
+    top: var(--space-3);
+    left: var(--space-3);
+    z-index: 4;
+    max-width: min(440px, 55%);
+    pointer-events: none;
+  }
+
+  .plant3d-valve-chip {
+    pointer-events: auto;
+  }
+}
+
+.plant3d-hud-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.plant3d-hud-temp {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.plant3d-valve-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.plant3d-valve-summary {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.plant3d-valve-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.plant3d-valve-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 2px 7px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-2);
+  color: var(--text-primary);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.plant3d-valve-chip:hover,
+.plant3d-valve-chip[aria-pressed='true'] {
+  border-color: var(--accent-primary);
+  background: var(--surface-primary-soft);
+}
+
+.plant3d-valve-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.plant3d-valve-chip.is-open .plant3d-valve-dot {
+  background-color: var(--accent-hydrogen);
+}
+
+.plant3d-valve-chip.is-throttled .plant3d-valve-dot {
+  background-color: var(--accent-thermal);
+}
+
+.plant3d-valve-chip.is-closed .plant3d-valve-dot {
+  background-color: var(--accent-danger);
+}
+
+.plant3d-balance-hud {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-2);
+  min-width: 0;
+}
+
+@media (min-width: 640px) {
+  .plant3d-balance-hud {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+.plant3d-hud-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-1);
+  min-width: 0;
+}
+
+.plant3d-hud-metric__label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.plant3d-hud-metric__val {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.plant3d-hud-metric__sub {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.plant3d-sim-controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-2);
+  min-width: 0;
+}
+
+.plant3d-sim-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-1);
+  min-width: 0;
+}
+
+.plant3d-play-btn {
+  width: 100%;
+}
+
+.plant3d-play-btn[aria-pressed='true'] {
+  background: var(--surface-hydrogen-soft);
+  border-color: var(--accent-hydrogen);
+  color: var(--text-primary);
+}
+
+.plant3d-slider-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.plant3d-slider-value {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent-primary);
+}
+
+.plant3d-slider-sub {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.plant3d-temp-bar {
+  height: 5px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    var(--accent-sabatier) 0%,
+    var(--accent-sabatier) 28%,
+    var(--accent-syngas) 28%,
+    var(--accent-syngas) 70%,
+    var(--accent-heat) 70%,
+    var(--accent-heat) 100%
+  );
+}
+
+.plant3d-temp-jumps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.plant3d-jump-btn {
+  min-height: 36px;
+  min-width: 0;
+  padding: 4px 6px;
+  font-size: 11px;
+}
+
+.plant3d-layers-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+
+@media (min-width: 1180px) {
+  .plant3d-layers-list {
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+  }
+}
+
+.plant3d-layer-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-2);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.plant3d-layer-btn:hover {
+  background: var(--bg-surface-3);
+  color: var(--text-primary);
+}
+
+.plant3d-layer-btn[aria-pressed='true'] {
+  background: var(--surface-primary-soft);
+  border-color: var(--accent-primary);
+  color: var(--text-primary);
+}
+
+.plant3d-layer-btn[aria-pressed='false'] {
+  opacity: 0.58;
+}
+
+.plant3d-layer-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.plant3d-layer-name {
+  overflow-wrap: anywhere;
+}
+
 .plant3d-unit-bar {
   display: flex;
   flex-direction: column;
@@ -458,3 +791,4 @@
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
+

@@ -1,4 +1,12 @@
-import type { PlantModuleId, ReactorMode, StreamId } from '../../domain/types';
+import type {
+  PlantModuleId,
+  ReactorMode,
+  StreamId,
+  ThermoRegimeId,
+  Valve3DId,
+  ValveActuatorType,
+  ValveState,
+} from '../../domain/types';
 import type { Plant3DThemePalette } from './themePalette3d';
 
 export type CameraPresetId = 'overview' | 'reactor' | 'electrolysis' | 'carbon';
@@ -26,6 +34,69 @@ export interface PipeRoute3D {
   radius: number;
   points: readonly Vec3Tuple[];
 }
+
+export interface Valve3DSpec {
+  id: Valve3DId;
+  tag: string;
+  streamId: StreamId;
+  moduleId: PlantModuleId;
+  pipeId: string;
+  position: Vec3Tuple;
+  rotation: Vec3Tuple;
+  actuatorType: ValveActuatorType;
+}
+
+export interface ValveRuntimeStatus {
+  state: ValveState;
+  openingPct: number;
+}
+
+export interface PipeFlange3D {
+  id: string;
+  position: Vec3Tuple;
+  axisDir: Vec3Tuple;
+  radius: number;
+}
+
+export interface PipeSupport3D {
+  id: string;
+  x: number;
+  z: number;
+  topY: number;
+}
+
+export interface StreamVisualParams {
+  flowFactor: number;
+  speedMultiplier: number;
+  activeDensityRatio: number;
+}
+
+export interface ReactorThermalVisual {
+  glowColor: string;
+  ringColor: string;
+  emissiveIntensity: number;
+  lightIntensity: number;
+}
+
+export const STREAM_LAYER_ORDER: readonly StreamId[] = [
+  'co2_pure',
+  'green_h2',
+  'syngas',
+  'h2o_recycle',
+  'solid_carbon',
+  'flue_gas',
+  'waste_heat',
+];
+
+export const DEFAULT_ACTIVE_LAYERS: Readonly<Record<StreamId, boolean>> = {
+  flue_gas: true,
+  co2_pure: true,
+  green_h2: true,
+  syngas: true,
+  h2o_recycle: true,
+  solid_carbon: true,
+  waste_heat: true,
+};
 
 export const ORBIT_LIMITS = {
   minDistance: 4,
@@ -268,3 +339,223 @@ export function buildPipeRoutes3D(reactorMode: ReactorMode): PipeRoute3D[] {
 
   return routes;
 }
+
+export function buildValves3D(reactorMode: ReactorMode): Valve3DSpec[] {
+  const isSBosch = reactorMode === 's-bosch';
+
+  return [
+    {
+      id: 'v-201-co2',
+      tag: 'V-201',
+      streamId: 'co2_pure',
+      moduleId: 'co2-capture',
+      pipeId: 'pipe-co2-pure',
+      position: [0.35, 1.45, -2.1],
+      rotation: [0, 0, Math.PI / 2],
+      actuatorType: 'control',
+    },
+    {
+      id: 'v-301-h2',
+      tag: 'V-301',
+      streamId: 'green_h2',
+      moduleId: 'electrolyzer-water-loop',
+      pipeId: 'pipe-green-h2',
+      position: [0.15, 1.2, 0.2],
+      rotation: [Math.PI / 2, 0, 0],
+      actuatorType: 'control',
+    },
+    {
+      id: 'v-401-sbosch',
+      tag: 'V-401',
+      streamId: 'syngas',
+      moduleId: 'bosch-reactor',
+      pipeId: isSBosch ? 'pipe-sbosch-ko-to-cfr' : 'pipe-syngas-recycle',
+      position: isSBosch ? [2.58, 1.7, -2.1] : [2.1, 2.45, -2.1],
+      rotation: [0, 0, Math.PI / 2],
+      actuatorType: 'control',
+    },
+    {
+      id: 'v-402-recycle',
+      tag: 'V-402',
+      streamId: 'syngas',
+      moduleId: 'bosch-reactor',
+      pipeId: 'pipe-syngas-recycle',
+      position: isSBosch ? [3.15, 1.35, -0.55] : [1.75, 1.35, -0.05],
+      rotation: [Math.PI / 2, 0, 0],
+      actuatorType: 'handwheel',
+    },
+    {
+      id: 'v-501-h2o',
+      tag: 'V-501',
+      streamId: 'h2o_recycle',
+      moduleId: 'heat-exchanger-condenser',
+      pipeId: 'pipe-h2o-return',
+      position: [0.1, 0.85, 2.55],
+      rotation: [0, 0, Math.PI / 2],
+      actuatorType: 'handwheel',
+    },
+    {
+      id: 'v-601-carbon',
+      tag: 'V-601',
+      streamId: 'solid_carbon',
+      moduleId: 'carbon-discharge',
+      pipeId: 'pipe-solid-carbon',
+      position: [4.55, 1.1, -1.05],
+      rotation: [Math.PI / 2, 0, 0],
+      actuatorType: 'lockhopper',
+    },
+  ];
+}
+
+export function resolveValveStates({
+  reactorMode,
+  isPlaying,
+  activeLayers,
+  regime,
+}: {
+  reactorMode: ReactorMode;
+  isPlaying: boolean;
+  activeLayers: Readonly<Record<StreamId, boolean>>;
+  regime: ThermoRegimeId;
+}): Record<Valve3DId, ValveRuntimeStatus> {
+  const resolveStreamHold = (openingWhenActive: number, throttledState: ValveState = 'open'): ValveRuntimeStatus => {
+    if (!isPlaying) {
+      return { state: 'throttled', openingPct: 0 };
+    }
+    return { state: throttledState, openingPct: openingWhenActive };
+  };
+
+  return {
+    'v-201-co2': !activeLayers.co2_pure
+      ? { state: 'closed', openingPct: 0 }
+      : resolveStreamHold(100, 'open'),
+    'v-301-h2': !activeLayers.green_h2
+      ? { state: 'closed', openingPct: 0 }
+      : resolveStreamHold(100, 'open'),
+    'v-401-sbosch':
+      !activeLayers.syngas || reactorMode === 'single-stage'
+        ? { state: 'closed', openingPct: 0 }
+        : resolveStreamHold(100, 'open'),
+    'v-402-recycle': !activeLayers.syngas
+      ? { state: 'closed', openingPct: 0 }
+      : reactorMode === 's-bosch'
+        ? resolveStreamHold(35, 'throttled')
+        : resolveStreamHold(100, 'open'),
+    'v-501-h2o': !activeLayers.h2o_recycle
+      ? { state: 'closed', openingPct: 0 }
+      : resolveStreamHold(100, 'open'),
+    'v-601-carbon': !activeLayers.solid_carbon
+      ? { state: 'closed', openingPct: 0 }
+      : regime === 'bosch-window'
+        ? resolveStreamHold(100, 'open')
+        : resolveStreamHold(25, 'throttled'),
+  };
+}
+
+export function computeStreamVisualParams(annualCo2Tonnes: number): StreamVisualParams {
+  const minT = 500;
+  const maxT = 50000;
+  const clamped = Number.isFinite(annualCo2Tonnes)
+    ? Math.min(maxT, Math.max(minT, annualCo2Tonnes))
+    : minT;
+  const logSpan = Math.log10(maxT) - Math.log10(minT);
+  const flowFactor = Math.min(1, Math.max(0, (Math.log10(clamped) - Math.log10(minT)) / logSpan));
+
+  return {
+    flowFactor,
+    speedMultiplier: 0.45 + flowFactor * 1.75,
+    activeDensityRatio: 0.35 + flowFactor * 0.65,
+  };
+}
+
+function normalizeDirection(a: Vec3Tuple, b: Vec3Tuple): Vec3Tuple {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const dz = b[2] - a[2];
+  const len = Math.hypot(dx, dy, dz);
+  if (len <= 1e-6) return [1, 0, 0];
+  return [dx / len, dy / len, dz / len];
+}
+
+export function buildPipeFlanges3D(routes: readonly PipeRoute3D[]): PipeFlange3D[] {
+  const flanges: PipeFlange3D[] = [];
+
+  for (const route of routes) {
+    if (route.points.length < 2) continue;
+    const first = route.points[0];
+    const second = route.points[1];
+    const last = route.points[route.points.length - 1];
+    const prev = route.points[route.points.length - 2];
+
+    flanges.push(
+      {
+        id: `${route.id}-flange-start`,
+        position: first,
+        axisDir: normalizeDirection(first, second),
+        radius: route.radius * 1.65,
+      },
+      {
+        id: `${route.id}-flange-end`,
+        position: last,
+        axisDir: normalizeDirection(prev, last),
+        radius: route.radius * 1.65,
+      },
+    );
+  }
+
+  return flanges;
+}
+
+export function buildPipeSupports3D(reactorMode: ReactorMode): PipeSupport3D[] {
+  const supports: PipeSupport3D[] = [
+    { id: 'sup-h2-north', x: 0.15, z: 0.95, topY: 1.15 },
+    { id: 'sup-h2-south', x: 0.15, z: -0.75, topY: 1.15 },
+    { id: 'sup-carbon-a', x: 4.55, z: -1.6, topY: 1.04 },
+    { id: 'sup-carbon-b', x: 4.55, z: -0.45, topY: 1.04 },
+    { id: 'sup-waste-heat', x: -0.55, z: 0.25, topY: 1.6 },
+    { id: 'sup-h2o-return', x: 0.1, z: 2.55, topY: 0.8 },
+  ];
+
+  if (reactorMode === 's-bosch') {
+    supports.push({ id: 'sup-ko-drain', x: 2.1, z: -0.45, topY: 0.6 });
+  }
+
+  return supports;
+}
+
+export function resolveReactorThermalVisual(
+  reactorTempC: number,
+  regime: ThermoRegimeId,
+  palette: Plant3DThemePalette,
+): ReactorThermalVisual {
+  const clampedT = Number.isFinite(reactorTempC)
+    ? Math.min(850, Math.max(350, reactorTempC))
+    : 580;
+  const tNorm = (clampedT - 350) / 500;
+
+  if (regime === 'sabatier-kinetic-limit') {
+    return {
+      glowColor: palette.accentSabatier,
+      ringColor: palette.accentThermal,
+      emissiveIntensity: 0.22 + tNorm * 0.22,
+      lightIntensity: 0.9,
+    };
+  }
+
+  if (regime === 'bosch-window') {
+    return {
+      glowColor: palette.accentSyngas,
+      ringColor: palette.accentPrimary,
+      emissiveIntensity: 0.36 + Math.max(0, tNorm - 0.28) * 0.32,
+      lightIntensity: 1.25,
+    };
+  }
+
+  return {
+    glowColor: palette.accentHeat,
+    ringColor: palette.accentDanger,
+    emissiveIntensity: 0.58 + Math.max(0, tNorm - 0.7) * 0.55,
+    lightIntensity: 1.65,
+  };
+}
+

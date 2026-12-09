@@ -21,13 +21,24 @@ import type {
   SimulatorInputs,
 } from '../domain/types';
 
+const DEFAULT_REACTOR_TEMP_C = 580;
+const MIN_REACTOR_TEMP_C = 350;
+const MAX_REACTOR_TEMP_C = 850;
+
+function clampReactorTempC(tempC: number): number {
+  if (!Number.isFinite(tempC)) return DEFAULT_REACTOR_TEMP_C;
+  return Math.min(MAX_REACTOR_TEMP_C, Math.max(MIN_REACTOR_TEMP_C, Math.round(tempC)));
+}
+
 export interface SimulationContextValue {
   inputs: SimulatorInputs;
   output: SimulationOutput;
   reactorMode: ReactorMode;
+  reactorTempC: number;
   applyIndustryPreset: (id: IndustryPresetId) => void;
   applyGridPreset: (id: GridMixPresetId) => void;
   setReactorMode: (mode: ReactorMode) => void;
+  setReactorTempC: (tempC: number) => void;
   updateInput: (patch: Partial<SimulatorInputs>) => void;
   resetToDefault: () => void;
 }
@@ -36,6 +47,7 @@ const SimulationContext = createContext<SimulationContextValue | null>(null);
 
 export function SimulationProvider({ children }: { children: ReactNode }) {
   const [inputs, setInputs] = useState<SimulatorInputs>(DEFAULT_SIMULATOR_INPUTS);
+  const [reactorTempC, setReactorTempCState] = useState<number>(DEFAULT_REACTOR_TEMP_C);
 
   const output = useMemo(() => simulatePlant(inputs), [inputs]);
 
@@ -77,6 +89,10 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
     }));
   }, []);
 
+  const setReactorTempC = useCallback((tempC: number) => {
+    setReactorTempCState(clampReactorTempC(tempC));
+  }, []);
+
   const updateInput = useCallback((patch: Partial<SimulatorInputs>) => {
     setInputs((prev) => {
       const next: SimulatorInputs = { ...prev, ...patch };
@@ -101,6 +117,7 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
 
   const resetToDefault = useCallback(() => {
     setInputs(DEFAULT_SIMULATOR_INPUTS);
+    setReactorTempCState(DEFAULT_REACTOR_TEMP_C);
   }, []);
 
   const value = useMemo<SimulationContextValue>(
@@ -108,18 +125,22 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
       inputs,
       output,
       reactorMode: inputs.reactorMode,
+      reactorTempC,
       applyIndustryPreset,
       applyGridPreset,
       setReactorMode,
+      setReactorTempC,
       updateInput,
       resetToDefault,
     }),
     [
       inputs,
       output,
+      reactorTempC,
       applyIndustryPreset,
       applyGridPreset,
       setReactorMode,
+      setReactorTempC,
       updateInput,
       resetToDefault,
     ],

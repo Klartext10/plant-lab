@@ -7,6 +7,7 @@ import {
   formatPercent,
   formatTemperatureC,
 } from '../i18n/formatters';
+import { useSimulation } from '../state/SimulationContext';
 import { useWorkbench } from '../state/WorkbenchContext';
 import { ChemText } from '../components/common/ChemText';
 import { MetricCard } from '../components/common/MetricCard';
@@ -24,6 +25,7 @@ const CATALYST_KEYS = ['fe', 'ni', 'co', 'ru'] as const;
 
 export function ThermodynamicsView() {
   const { lang, t } = useWorkbench();
+  const { reactorTempC: tempC, setReactorTempC: setTempC } = useSimulation();
   const thermoCopy = t.thermoMatrixBriefing.thermo;
   const ctrlCopy = thermoCopy.controls;
   const readoutsCopy = thermoCopy.readouts;
@@ -32,7 +34,6 @@ export function ThermodynamicsView() {
   const [plotMode, setPlotMode] = useState<ThermoPlotMode>('fate');
   const [pressureBar, setPressureBar] = useState<ThermoPressureBar>(1);
   const [eqMode, setEqMode] = useState<ThermoEquilibriumMode>('full-cho');
-  const [tempC, setTempC] = useState<number>(580);
 
   const point = useMemo(
     () => evaluateThermoPoint(tempC, pressureBar),

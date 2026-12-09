@@ -8,6 +8,9 @@ import type {
   PlantModuleId,
   StreamId,
   ThermoRegimeId,
+  Valve3DId,
+  ValveActuatorType,
+  ValveState,
   WorkbenchTabId,
 } from '../domain/types';
 
@@ -442,6 +445,42 @@ export interface Plant3DTranslations {
     engineeringNotesLabel: string;
     sBoschStagesLabel: string;
     selectedBadge: string;
+  };
+  simulation: {
+    controlsAriaLabel: string;
+    co2Label: string;
+    tempLabel: string;
+    playLabel: string;
+    pauseLabel: string;
+    layersLabel: string;
+    jump400: string;
+    jump580: string;
+    jump760: string;
+    streamShortLabels: Record<StreamId, string>;
+  };
+  hud: {
+    regimeLabel: string;
+    valvesLabel: string;
+    openShort: string;
+    throttledShort: string;
+    closedShort: string;
+    co2Label: string;
+    h2Label: string;
+    carbonLabel: string;
+    h2oLabel: string;
+    powerLabel: string;
+  };
+  valves: {
+    sectionTitle: string;
+    selectedBadge: string;
+    statusLabel: string;
+    actuatorLabel: string;
+    streamLabel: string;
+    flowRateLabel: string;
+    openModuleLabel: string;
+    states: Record<ValveState, string>;
+    actuators: Record<ValveActuatorType, string>;
+    items: Record<Valve3DId, { name: string; role: string }>;
   };
 }
 
