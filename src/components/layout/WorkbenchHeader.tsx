@@ -3,6 +3,7 @@ import { Moon, Sun } from 'lucide-react';
 import { useSimulation } from '../../state/SimulationContext';
 import { useWorkbench } from '../../state/WorkbenchContext';
 import { ChemText } from '../common/ChemText';
+import { CopyLinkButton } from '../common/CopyLinkButton';
 
 export function WorkbenchHeader() {
   const { lang, setLang, theme, toggleTheme, t } = useWorkbench();
@@ -86,6 +87,8 @@ export function WorkbenchHeader() {
         </div>
 
         <div className="workbench-header__controls">
+          <CopyLinkButton testId="header-copy-link" />
+
           <button
             type="button"
             className="header-reactor-pill"

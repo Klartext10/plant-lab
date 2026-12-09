@@ -1,6 +1,11 @@
-import { AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Download, Printer } from 'lucide-react';
+import { downloadSimulatorCsv } from '../domain/exportDatasheet';
 import {
+  formatCurrencyEurPerMwh,
+  formatCurrencyEurPerTC,
+  formatCurrencyEurPerTCo2,
   formatEnergyMwhYr,
+  formatEnthalpyKjMol,
   formatGridIntensity,
   formatInteger,
   formatMassKg,
@@ -8,12 +13,15 @@ import {
   formatNumber,
   formatPercent,
   formatPowerMw,
+  formatSpecificEnergyKwhKg,
   formatSpecificEnergyMwhT,
+  formatTemperatureC,
   formatVolumeM3Yr,
 } from '../i18n/formatters';
 import { useSimulation } from '../state/SimulationContext';
 import { useWorkbench } from '../state/WorkbenchContext';
 import { ChemText } from '../components/common/ChemText';
+import { CopyLinkButton } from '../components/common/CopyLinkButton';
 import { MetricCard } from '../components/common/MetricCard';
 import { EconomicsCorridorPanel } from '../components/simulator/EconomicsCorridorPanel';
 import { MassBalanceChart } from '../components/simulator/MassBalanceChart';
@@ -22,15 +30,37 @@ import '../components/simulator/simulator.css';
 
 export function SimulatorView() {
   const { lang, t } = useWorkbench();
-  const { inputs, output } = useSimulation();
+  const { inputs, output, reactorTempC, operatingScenario } = useSimulation();
   const simCopy = t.plantSimulator.simulator;
   const outCopy = simCopy.outputs;
+  const expCopy = simCopy.export;
 
   const { perTonneCo2Kg, annual, energy, sizing, emissions } = output;
 
+  const handleExportCsv = () => {
+    downloadSimulatorCsv({
+      inputs,
+      output,
+      reactorTempC,
+      operatingScenario,
+      lang,
+    });
+  };
+
+  const handlePrint = () => {
+    window.print();
+  };
+
+  const reactorModeLabel =
+    inputs.reactorMode === 's-bosch' ? t.shell.common.sBoschTwoStage : t.shell.common.singleStage;
+  const captureTechLabel =
+    inputs.captureTech === 'amine'
+      ? simCopy.controls.captureAmineLabel
+      : simCopy.controls.capturePsaLabel;
+
   return (
     <section className="simulator-view" aria-labelledby="heading-simulator">
-      <div className="simulator-view__header">
+      <div className="simulator-view__header no-print">
         <div>
           <h1 id="heading-simulator" className="simulator-view__title">
             <ChemText text={simCopy.title} />
@@ -42,7 +72,150 @@ export function SimulatorView() {
         <span className="reference-badge">{t.shell.common.referenceModelTag}</span>
       </div>
 
-      <p className="view-shell__meta">
+      <div
+        className="simulator-export-bar no-print"
+        data-testid="sim-export-bar"
+        role="group"
+        aria-label={expCopy.barAriaLabel}
+      >
+        <button
+          type="button"
+          className="btn btn--primary"
+          data-testid="sim-export-csv"
+          onClick={handleExportCsv}
+        >
+          <Download size={15} aria-hidden="true" />
+          <span>{expCopy.csvLabel}</span>
+        </button>
+
+        <button
+          type="button"
+          className="btn"
+          data-testid="sim-export-print"
+          onClick={handlePrint}
+        >
+          <Printer size={15} aria-hidden="true" />
+          <span>{expCopy.printLabel}</span>
+        </button>
+
+        <CopyLinkButton testId="sim-copy-link" />
+      </div>
+
+      <div className="print-only print-datasheet" data-testid="sim-print-datasheet">
+        <div className="print-datasheet__header">
+          <div>
+            <h1 className="print-datasheet__title">
+              <ChemText text={expCopy.datasheetTitle} />
+            </h1>
+            <p className="print-datasheet__subtitle">
+              <ChemText text={expCopy.datasheetSubtitle} />
+            </p>
+          </div>
+          <span className="reference-badge">{t.shell.common.referenceModelTag}</span>
+        </div>
+
+        <div className="print-datasheet__section">
+          <h2 className="print-datasheet__heading">{expCopy.parametersTitle}</h2>
+          <div className="print-datasheet__grid">
+            <div>
+              <strong>{simCopy.presetsTitle}:</strong>{' '}
+              <ChemText text={simCopy.presets[inputs.presetId].name} />
+            </div>
+            <div>
+              <strong>{simCopy.controls.reactorModeLabel}:</strong>{' '}
+              <ChemText text={reactorModeLabel} />
+            </div>
+            <div>
+              <strong>{expCopy.reactorTempLabel}:</strong>{' '}
+              {formatTemperatureC(reactorTempC, lang, 0)}
+            </div>
+            <div>
+              <strong>{expCopy.scenarioLabel}:</strong>{' '}
+              <ChemText text={expCopy.scenarioNames[operatingScenario]} />
+            </div>
+            <div>
+              <strong>
+                <ChemText text={simCopy.controls.annualCo2Label} />:
+              </strong>{' '}
+              {formatMassTonnesYr(inputs.annualCo2Tonnes, lang, 0)}
+            </div>
+            <div>
+              <strong>
+                <ChemText text={simCopy.controls.electrolyzerLabel} />:
+              </strong>{' '}
+              <ChemText
+                text={`${formatSpecificEnergyKwhKg(inputs.electrolyzerKwhPerKgH2, lang, 1)} H₂`}
+              />
+            </div>
+            <div>
+              <strong>
+                <ChemText text={simCopy.controls.captureTechLabel} />:
+              </strong>{' '}
+              <ChemText text={captureTechLabel} />
+            </div>
+            <div>
+              <strong>{simCopy.controls.wasteHeatLabel}:</strong>{' '}
+              {formatPercent(inputs.wasteHeatCoveragePct, lang, 0)}
+            </div>
+            <div>
+              <strong>
+                <ChemText text={simCopy.controls.waterRecoveryLabel} />:
+              </strong>{' '}
+              {formatPercent(inputs.waterRecoveryPct, lang, 0)}
+            </div>
+            <div>
+              <strong>
+                <ChemText text={simCopy.controls.gridMixLabel} />:
+              </strong>{' '}
+              <ChemText text={simCopy.gridPresets[inputs.gridPresetId].name} /> (
+              <ChemText text={formatGridIntensity(inputs.gridIntensityGCo2PerKwh, lang, 1)} />)
+            </div>
+            <div>
+              <strong>{simCopy.controls.elecPriceLabel}:</strong>{' '}
+              {formatCurrencyEurPerMwh(inputs.electricityPriceEurPerMwh, lang, 0)}
+            </div>
+            <div>
+              <strong>{outCopy.etsPriceLabel}:</strong>{' '}
+              <ChemText text={formatCurrencyEurPerTCo2(inputs.etsPriceEurPerTCo2, lang, 0)} />
+            </div>
+            <div>
+              <strong>{outCopy.carbonTierLabel}:</strong>{' '}
+              <ChemText text={simCopy.carbonTiers[inputs.carbonProductTier].name} /> (
+              {formatCurrencyEurPerTC(inputs.carbonPriceEurPerTC, lang, 0)})
+            </div>
+          </div>
+        </div>
+
+        <div className="print-datasheet__section">
+          <h2 className="print-datasheet__heading">{expCopy.equationsTitle}</h2>
+          <ul className="print-datasheet__equations">
+            <li>
+              <ChemText
+                text={`CO₂ + 2 H₂ ⇌ C(s) + 2 H₂O(g) · ΔH°₂₉₈ = ${formatEnthalpyKjMol(-90.1, lang, 1)}`}
+              />
+            </li>
+            <li>
+              <ChemText
+                text={`CO₂ + 2 H₂ ⇌ C(s) + 2 H₂O(l) · ΔH°₂₉₈ = ${formatEnthalpyKjMol(-178.1, lang, 1)}`}
+              />
+            </li>
+            <li>
+              <ChemText
+                text={`${formatMassKg(perTonneCo2Kg.co2In, lang, 1)} CO₂ + ${formatMassKg(perTonneCo2Kg.h2In, lang, 1)} H₂ → ${formatMassKg(perTonneCo2Kg.cOut, lang, 1)} C(s) + ${formatMassKg(perTonneCo2Kg.h2oOut, lang, 1)} H₂O`}
+              />
+            </li>
+          </ul>
+        </div>
+
+        <div className="print-datasheet__section">
+          <h2 className="print-datasheet__heading">{expCopy.assumptionsTitle}</h2>
+          <p className="print-datasheet__notes">
+            <ChemText text={expCopy.assumptionsBody} />
+          </p>
+        </div>
+      </div>
+
+      <p className="view-shell__meta no-print">
         <ChemText text={simCopy.referenceNotice} />
       </p>
 

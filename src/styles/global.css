@@ -729,3 +729,88 @@ input[type='number'] {
     scroll-behavior: auto !important;
   }
 }
+
+.print-only {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+
+  :root,
+  [data-theme='dark'],
+  [data-theme='light'] {
+    color-scheme: light !important;
+    --bg-canvas: #ffffff;
+    --bg-surface-1: #ffffff;
+    --bg-surface-2: #f8fafc;
+    --bg-surface-3: #f1f5f9;
+    --text-primary: #0f172a;
+    --text-secondary: #334155;
+    --text-muted: #475569;
+    --border-subtle: #cbd5e1;
+    --border-strong: #94a3b8;
+    --accent-primary: #0369a1;
+    --accent-hydrogen: #047857;
+    --accent-danger: #b91c1c;
+    --surface-primary-soft: #e0f2fe;
+    --surface-hydrogen-soft: #ecfdf5;
+    --surface-danger-soft: #fef2f2;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    font-size: 11px;
+    line-height: 1.4;
+  }
+
+  .workbench-header,
+  .kpi-header,
+  .workbench-nav,
+  .skip-link,
+  .no-print,
+  .simulator-controls,
+  .simulator-export-bar,
+  input[type='range'] {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .workbench-app,
+  .workbench-body,
+  .workbench-main,
+  .workbench-tabpanel {
+    display: block !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    min-height: auto !important;
+    background: #ffffff !important;
+  }
+
+  .simulator-layout {
+    display: block !important;
+  }
+
+  .simulator-results {
+    gap: 10px !important;
+  }
+
+  .panel,
+  .metric-card,
+  .print-datasheet__section {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
+

@@ -446,12 +446,25 @@ export function resolveValveStates({
   isPlaying,
   activeLayers,
   regime,
+  isEmergencyShutdown = false,
 }: {
   reactorMode: ReactorMode;
   isPlaying: boolean;
   activeLayers: Readonly<Record<StreamId, boolean>>;
   regime: ThermoRegimeId;
+  isEmergencyShutdown?: boolean;
 }): Record<Valve3DId, ValveRuntimeStatus> {
+  if (isEmergencyShutdown) {
+    return {
+      'v-201-co2': { state: 'closed', openingPct: 0 },
+      'v-301-h2': { state: 'closed', openingPct: 0 },
+      'v-401-sbosch': { state: 'closed', openingPct: 0 },
+      'v-402-recycle': { state: 'closed', openingPct: 0 },
+      'v-501-h2o': { state: 'closed', openingPct: 0 },
+      'v-601-carbon': { state: 'closed', openingPct: 0 },
+    };
+  }
+
   const resolveStreamHold = (openingWhenActive: number, throttledState: ValveState = 'open'): ValveRuntimeStatus => {
     if (!isPlaying) {
       return { state: 'throttled', openingPct: 0 };

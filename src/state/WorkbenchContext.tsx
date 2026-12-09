@@ -17,6 +17,7 @@ import {
   resolveRouteFromLocation,
   type AppRouteId,
 } from './routing';
+import { BOSCH_URL_PARAM_KEYS } from './urlConfig';
 
 export { resolveInitialTab };
 
@@ -65,6 +66,11 @@ function buildUrlWithPreservedParams(targetPath: string): string {
   if (typeof window === 'undefined') return targetPath;
   const params = new URLSearchParams(window.location.search);
   params.delete('tab');
+  if (targetPath === '/') {
+    for (const key of BOSCH_URL_PARAM_KEYS) {
+      params.delete(key);
+    }
+  }
   const qs = params.toString();
   return qs ? `${targetPath}?${qs}` : targetPath;
 }

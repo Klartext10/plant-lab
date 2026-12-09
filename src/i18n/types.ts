@@ -5,6 +5,7 @@ import type {
   ComparisonScenarioId,
   GridMixPresetId,
   IndustryPresetId,
+  OperatingScenarioId,
   PlantModuleId,
   StreamId,
   ThermoRegimeId,
@@ -35,6 +36,9 @@ export interface ShellTranslations {
     reactorModePrefix: string;
     reactorSingleShort: string;
     reactorSBoschShort: string;
+    copyLinkLabel: string;
+    linkCopiedLabel: string;
+    copyLinkAriaLabel: string;
   };
   nav: {
     ariaLabel: string;
@@ -137,6 +141,8 @@ export interface PlantSimulatorTranslations {
       streamsFilterLabel: string;
       allStreamsLabel: string;
       resetSelectionLabel: string;
+      shutdownBannerTitle: string;
+      shutdownResetLabel: string;
     };
     schematic: {
       ariaLabel: string;
@@ -275,6 +281,20 @@ export interface PlantSimulatorTranslations {
       legendCarbon: string;
       legendH2o: string;
       legendElec: string;
+    };
+    export: {
+      barAriaLabel: string;
+      csvLabel: string;
+      printLabel: string;
+      datasheetTitle: string;
+      datasheetSubtitle: string;
+      parametersTitle: string;
+      equationsTitle: string;
+      assumptionsTitle: string;
+      assumptionsBody: string;
+      scenarioLabel: string;
+      reactorTempLabel: string;
+      scenarioNames: Record<OperatingScenarioId, string>;
     };
   };
 }

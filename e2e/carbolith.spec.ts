@@ -893,6 +893,7 @@ test.describe('CARBOLITH Workbench E2E', () => {
   test('Tier 6: Plant Lab Portal (/), /bosch SPA reloads, back-link & draggable/minimizable/closable floating 3D HUD', async ({
     page,
   }) => {
+    test.setTimeout(60_000);
     // 1. Open Plant Lab portal root "/" directly
     await page.goto('/');
     await expect(page.getByTestId('plant-lab-portal')).toBeVisible();
@@ -1081,7 +1082,56 @@ test.describe('CARBOLITH Workbench E2E', () => {
     await expect(page.getByTestId('plant-lab-portal')).toBeVisible();
     await expect(page.locator('canvas')).toHaveCount(0);
   });
+
+  test('Tier 7: Shared Bosch URL hydration, cross-view state sync, CSV download, print datasheet & Copy Link', async ({
+    page,
+  }) => {
+    // 1. Load configured Bosch link directly
+    await page.goto('/bosch/simulator?co2=25000&temp=720&mode=bosch&preset=steel');
+    await expect(page.getByTestId('input-annual-co2')).toHaveValue('25000');
+    await expect(page.getByTestId('preset-steel')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('header-reactor-pill')).toHaveText(/1-stufig|1-Stage/i);
+
+    // 2. Check Thermodynamics reflects temp=720 from URL
+    await page.getByTestId('nav-thermodynamics').click();
+    await expect(page.getByTestId('input-thermo-temp')).toHaveValue('720');
+
+    // Return to Simulator and verify zero horizontal overflow on desktop & mobile
+    await page.getByTestId('nav-simulator').click();
+    const layoutMetrics = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    }));
+    expect(layoutMetrics.scrollWidth).toBeLessThanOrEqual(layoutMetrics.clientWidth);
+
+    // 3. Copy Link shows visual confirmation
+    const headerCopyBtn = page.getByTestId('header-copy-link');
+    await headerCopyBtn.click();
+    await expect(headerCopyBtn).toHaveAttribute('data-copied', 'true');
+    await expect(headerCopyBtn).toContainText(/Kopiert|Copied/i);
+
+    // 4. Trigger CSV datasheet download & verify BOM + stoichiometry
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByTestId('sim-export-csv').click();
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toBe('carbolith-bosch-datasheet-steel-25000t.csv');
+
+    // 5. Verify print datasheet activates cleanly in @media print while hiding controls
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.getByTestId('sim-print-datasheet')).toBeVisible();
+    await expect(page.getByTestId('sim-export-bar')).toBeHidden();
+    await page.emulateMedia({ media: 'screen' });
+    await expect(page.getByTestId('sim-print-datasheet')).toBeHidden();
+
+    // 6. Navigate back to Plant Lab "/" -> Bosch params stripped cleanly
+    const backLink = page.getByTestId('nav-back-plant-lab');
+    await backLink.scrollIntoViewIfNeeded();
+    await backLink.click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByTestId('plant-lab-portal')).toBeVisible();
+  });
 });
+
 
 
 

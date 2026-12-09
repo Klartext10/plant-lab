@@ -22,6 +22,9 @@ export const shellDe: ShellTranslations = {
     reactorModePrefix: 'Reaktor',
     reactorSingleShort: '1-stufig',
     reactorSBoschShort: 's-Bosch (2-stufig)',
+    copyLinkLabel: 'Link kopieren',
+    linkCopiedLabel: 'Kopiert',
+    copyLinkAriaLabel: 'Aktuelle Bosch-Konfiguration als Link kopieren',
   },
   nav: {
     ariaLabel: 'Engineering-Workbench Navigation',

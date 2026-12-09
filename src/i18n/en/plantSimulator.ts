@@ -19,6 +19,8 @@ export const plantSimulatorEn: PlantSimulatorTranslations = {
       streamsFilterLabel: 'Highlight mass or energy stream',
       allStreamsLabel: 'All Streams',
       resetSelectionLabel: 'Reset selection',
+      shutdownBannerTitle: 'Emergency shutdown active — process flows & main valves closed',
+      shutdownResetLabel: 'Reset to optimal operation',
     },
     schematic: {
       ariaLabel: 'Interactive P&ID flowsheet of the on-plant Bosch system',
@@ -357,6 +359,26 @@ export const plantSimulatorEn: PlantSimulatorTranslations = {
       legendCarbon: 'C(s) Output',
       legendH2o: 'H₂O Loop',
       legendElec: 'Electricity',
+    },
+    export: {
+      barAriaLabel: 'Datasheet export and configuration link sharing',
+      csvLabel: 'Export CSV Datasheet',
+      printLabel: 'Print / PDF Datasheet',
+      datasheetTitle: 'Plant Lab · Bosch Process (CARBOLITH) — Engineering Datasheet',
+      datasheetSubtitle: 'Synchronized stoichiometry, energy, container sizing & net CO₂ balance',
+      parametersTitle: 'Input Parameters & Operating Conditions',
+      equationsTitle: 'Chemical Equations & Stoichiometric Basis',
+      assumptionsTitle: 'Reference Model Notes & Engineering Assumptions',
+      assumptionsBody:
+        'Exact IUPAC stoichiometry (1,000 kg CO₂ + 91.6 kg H₂ → 272.9 kg C(s) + 818.7 kg H₂O) at 8,000 full-load h/yr; container baseline: 2.2 MW PEM per 40-ft unit (45 m² footprint incl. service corridor); EU-ETS credits apply strictly when net CO₂ abatement is positive.',
+      scenarioLabel: 'Operating State',
+      reactorTempLabel: 'Reactor Temperature',
+      scenarioNames: {
+        optimal: 'Optimal Operation (Bosch Window 500–700 °C)',
+        'cold-sabatier': 'Cold Operation / Sabatier Drift (< 500 °C)',
+        'hot-rwgs': 'High Temperature / RWGS Dominance (> 700 °C)',
+        'emergency-shutdown': 'Emergency Shutdown / Plant Stop',
+      },
     },
   },
 };

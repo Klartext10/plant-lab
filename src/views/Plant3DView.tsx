@@ -39,17 +39,21 @@ const CAMERA_PRESET_ORDER: readonly CameraPresetId[] = [
   'carbon',
 ];
 
-function prefersReducedMotionInitial(): boolean {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-    return false;
-  }
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-
 export function Plant3DView() {
   const { lang, theme, t } = useWorkbench();
-  const { inputs, output, reactorMode, reactorTempC, setReactorMode, setReactorTempC, updateInput } =
-    useSimulation();
+  const {
+    inputs,
+    output,
+    reactorMode,
+    reactorTempC,
+    isFlowRunning,
+    isEmergencyShutdown,
+    setReactorMode,
+    setReactorTempC,
+    setFlowRunning,
+    resetFromShutdown,
+    updateInput,
+  } = useSimulation();
   const [webglSupport] = useState(() => detectWebGLSupport());
 
   const [selectedModuleId, setSelectedModuleId] = useState<PlantModuleId | null>(null);
@@ -60,11 +64,11 @@ export function Plant3DView() {
   const [graphicsQuality, setGraphicsQuality] = useState<GraphicsQuality>('high');
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isFsControlsOpen, setIsFsControlsOpen] = useState(true);
-  const [isPlaying, setIsPlaying] = useState(() => !prefersReducedMotionInitial());
   const [activeLayers, setActiveLayers] = useState<Record<StreamId, boolean>>(() => ({
     ...DEFAULT_ACTIVE_LAYERS,
   }));
 
+  const isPlaying = isFlowRunning && !isEmergencyShutdown;
   const palette = useMemo(() => resolvePlant3DThemePalette(theme), [theme]);
   const qualityPreset = GRAPHICS_QUALITY_PRESETS[graphicsQuality];
   const thermoPoint = useMemo(() => evaluateThermoPoint(reactorTempC, 1), [reactorTempC]);
@@ -77,8 +81,9 @@ export function Plant3DView() {
         isPlaying,
         activeLayers,
         regime: thermoPoint.regime,
+        isEmergencyShutdown,
       }),
-    [reactorMode, isPlaying, activeLayers, thermoPoint.regime],
+    [reactorMode, isPlaying, activeLayers, thermoPoint.regime, isEmergencyShutdown],
   );
 
   const co2MassFlowKgPerHr =
@@ -124,6 +129,14 @@ export function Plant3DView() {
       [streamId]: !prev[streamId],
     }));
   }, []);
+
+  const handleTogglePlay = useCallback(() => {
+    if (isEmergencyShutdown) {
+      resetFromShutdown();
+      return;
+    }
+    setFlowRunning(!isFlowRunning);
+  }, [isEmergencyShutdown, isFlowRunning, resetFromShutdown, setFlowRunning]);
 
   const handleCo2Change = useCallback(
     (annualCo2Tonnes: number) => {
@@ -366,7 +379,7 @@ export function Plant3DView() {
                             reactorTempC={reactorTempC}
                             onTempChange={setReactorTempC}
                             isPlaying={isPlaying}
-                            onTogglePlay={() => setIsPlaying((prev) => !prev)}
+                            onTogglePlay={handleTogglePlay}
                             activeLayers={activeLayers}
                             onToggleLayer={handleToggleLayer}
                             lang={lang}
@@ -431,7 +444,7 @@ export function Plant3DView() {
               reactorTempC={reactorTempC}
               onTempChange={setReactorTempC}
               isPlaying={isPlaying}
-              onTogglePlay={() => setIsPlaying((prev) => !prev)}
+              onTogglePlay={handleTogglePlay}
               activeLayers={activeLayers}
               onToggleLayer={handleToggleLayer}
               lang={lang}

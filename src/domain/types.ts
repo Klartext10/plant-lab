@@ -297,3 +297,10 @@ export type ValveState = 'open' | 'throttled' | 'closed';
 
 export type ValveActuatorType = 'control' | 'handwheel' | 'lockhopper';
 
+export type OperatingScenarioId =
+  | 'optimal'
+  | 'cold-sabatier'
+  | 'hot-rwgs'
+  | 'emergency-shutdown';
+
+

@@ -19,6 +19,8 @@ export const plantSimulatorDe: PlantSimulatorTranslations = {
       streamsFilterLabel: 'Stoff- & Energiestrom hervorheben',
       allStreamsLabel: 'Alle Ströme',
       resetSelectionLabel: 'Auswahl zurücksetzen',
+      shutdownBannerTitle: 'Not-Aus aktiv — Stoffströme & Hauptventile geschlossen',
+      shutdownResetLabel: 'Auf Optimalbetrieb zurücksetzen',
     },
     schematic: {
       ariaLabel: 'Interaktives P&ID-Fließbild der On-Plant-Bosch-Anlage',
@@ -357,6 +359,26 @@ export const plantSimulatorDe: PlantSimulatorTranslations = {
       legendCarbon: 'C(s) Output',
       legendH2o: 'H₂O Kreislauf',
       legendElec: 'Strombedarf',
+    },
+    export: {
+      barAriaLabel: 'Datenblatt-Export und Link-Freigabe',
+      csvLabel: 'CSV-Datenblatt exportieren',
+      printLabel: 'Drucken / PDF-Datenblatt',
+      datasheetTitle: 'Plant Lab · Bosch-Verfahren (CARBOLITH) — Auslegungs-Datenblatt',
+      datasheetSubtitle: 'Synchronisierte Stöchiometrie-, Energie-, Container- & Netto-CO₂-Bilanz',
+      parametersTitle: 'Eingabeparameter & Betriebsbedingungen',
+      equationsTitle: 'Reaktionsgleichungen & Stöchiometrie-Basis',
+      assumptionsTitle: 'Referenzmodell & Auslegungsannahmen',
+      assumptionsBody:
+        'Exakte IUPAC-Stöchiometrie (1.000 kg CO₂ + 91,6 kg H₂ → 272,9 kg C(s) + 818,7 kg H₂O) bei 8.000 Volllaststunden/Jahr; Container-Referenz: 2,2 MW PEM je 40-ft-Container (45 m² inkl. Servicegang); EU-ETS-Gutschriften greifen nur bei positiver Netto-CO₂-Minderung.',
+      scenarioLabel: 'Betriebszustand',
+      reactorTempLabel: 'Reaktortemperatur',
+      scenarioNames: {
+        optimal: 'Optimalbetrieb (Bosch-Fenster 500–700 °C)',
+        'cold-sabatier': 'Kaltbetrieb / Sabatier-Abdrift (< 500 °C)',
+        'hot-rwgs': 'Hochtemperatur / RWGS-Dominanz (> 700 °C)',
+        'emergency-shutdown': 'Not-Aus / Anlagenabschaltung',
+      },
     },
   },
 };
