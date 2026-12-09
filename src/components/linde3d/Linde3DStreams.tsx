@@ -6,6 +6,10 @@ import type { LindeOperatingScenarioId, LindeProcessMode } from '../../utils/lin
 import type { Plant3DThemePalette } from '../plant3d/themePalette3d';
 import { createPlant3DDisposableRegistry } from '../plant3d/webglLifecycle';
 import {
+  classifyLindeRouteFluid,
+  computeLindeFluidFlowSpeeds,
+} from '../shared/fluidFlow';
+import {
   buildLindePipeRoutes3D,
   computeLindeStreamVisualParams,
   resolveLindeStreamColor,
@@ -27,7 +31,7 @@ export interface Linde3DStreamsProps {
   palette: Plant3DThemePalette;
 }
 
-type MediumKind = 'gas' | 'liquid';
+type MediumKind = 'gas' | 'cryo';
 
 interface PreparedLindeRoute {
   route: LindePipeRoute3D;
@@ -37,11 +41,8 @@ interface PreparedLindeRoute {
   color: string;
 }
 
-function classifyMedium(streamId: LindeStreamId): MediumKind {
-  return streamId === 'lox_liquid' || streamId === 'lin_liquid' ? 'liquid' : 'gas';
-}
-
 const UP_AXIS = new THREE.Vector3(0, 1, 0);
+const RIGHT_AXIS = new THREE.Vector3(1, 0, 0);
 
 export function Linde3DStreams({
   mode,
@@ -57,13 +58,14 @@ export function Linde3DStreams({
   palette,
 }: Linde3DStreamsProps) {
   const meshRefs = useRef<Array<THREE.InstancedMesh | null>>([]);
-  const phaseRef = useRef(0);
+  const phaseByMediumRef = useRef({ gas: 0, cryo: 0 });
   const lastStaticSignatureRef = useRef('');
 
   const scratch = useMemo(
     () => ({
       pos: new THREE.Vector3(),
       tangent: new THREE.Vector3(),
+      radial: new THREE.Vector3(),
       quat: new THREE.Quaternion(),
       dummy: new THREE.Object3D(),
     }),
@@ -71,15 +73,15 @@ export function Linde3DStreams({
   );
 
   const sharedGeometries = useMemo(() => {
-    const gas = new THREE.CylinderGeometry(0.028, 0.028, 0.16, 8);
-    const liquid = new THREE.SphereGeometry(0.044, 10, 10);
-    return { gas, liquid };
+    const gas = new THREE.CylinderGeometry(0.011, 0.011, 0.11, 6);
+    const cryo = new THREE.OctahedronGeometry(0.02, 0);
+    return { gas, cryo };
   }, []);
 
   useEffect(() => {
     const registry = createPlant3DDisposableRegistry();
     registry.trackDisposable(sharedGeometries.gas);
-    registry.trackDisposable(sharedGeometries.liquid);
+    registry.trackDisposable(sharedGeometries.cryo);
     return () => {
       registry.disposeAll();
     };
@@ -91,12 +93,13 @@ export function Linde3DStreams({
       const curvePoints = route.points.map((pt) => new THREE.Vector3(pt[0], pt[1], pt[2]));
       const curve = new THREE.CatmullRomCurve3(curvePoints, false, 'catmullrom', 0.12);
       const len = curve.getLength();
-      const maxCount = Math.max(6, Math.min(24, Math.round(len * 4.5)));
+      const maxCount = Math.max(6, Math.min(22, Math.round(len * 4.2)));
+      const classified = classifyLindeRouteFluid(route.id, route.streamId);
       return {
         route,
         curve,
         maxCount,
-        medium: classifyMedium(route.streamId),
+        medium: classified.medium === 'cryo' ? 'cryo' : 'gas',
         color: resolveLindeStreamColor(route.streamId, palette),
       };
     });
@@ -112,11 +115,23 @@ export function Linde3DStreams({
     [annualAirTonnes, liquidYieldPct, operatingScenario],
   );
 
+  const fluidSpeeds = useMemo(
+    () =>
+      computeLindeFluidFlowSpeeds({
+        annualAirTonnes,
+        highPressureBar,
+        liquidYieldPct,
+        operatingScenario,
+        isPlaying,
+      }),
+    [annualAirTonnes, highPressureBar, liquidYieldPct, operatingScenario, isPlaying],
+  );
+
   const isBlowdown = operatingScenario === 'blowdown';
 
   useFrame((_, delta) => {
     const densityClamped = Math.min(1, Math.max(0.25, particleDensityScale));
-    const stateSig = `${mode}:${annualAirTonnes}:${liquidYieldPct.toFixed(1)}:${operatingScenario}:${isPlaying ? 1 : 0}:${densityClamped.toFixed(2)}:${Object.entries(
+    const stateSig = `${mode}:${annualAirTonnes}:${highPressureBar}:${liquidYieldPct.toFixed(1)}:${operatingScenario}:${isPlaying ? 1 : 0}:${densityClamped.toFixed(2)}:${Object.entries(
       activeLayers,
     )
       .map(([k, v]) => `${k}=${v ? 1 : 0}`)
@@ -127,8 +142,11 @@ export function Linde3DStreams({
     }
 
     if (isPlaying && !isBlowdown) {
-      phaseRef.current =
-        (phaseRef.current + Math.min(delta, 0.05) * visualParams.speedMultiplier * 0.28) % 1;
+      const dt = Math.min(delta, 0.05) * 0.24;
+      phaseByMediumRef.current.gas =
+        (phaseByMediumRef.current.gas + dt * fluidSpeeds.gas) % 1;
+      phaseByMediumRef.current.cryo =
+        (phaseByMediumRef.current.cryo + dt * fluidSpeeds.cryo) % 1;
     }
     lastStaticSignatureRef.current = stateSig;
 
@@ -139,12 +157,18 @@ export function Linde3DStreams({
       const prep = preparedRoutes[rIdx];
       const layerOn = activeLayers[prep.route.streamId] && !isBlowdown;
       const ratio =
-        prep.medium === 'liquid'
+        prep.medium === 'cryo'
           ? visualParams.liquidDensityRatio
           : visualParams.gasDensityRatio;
       const activeCount = layerOn
         ? Math.max(2, Math.min(prep.maxCount, Math.round(prep.maxCount * ratio * densityClamped)))
         : 0;
+
+      const maxRadialOffset = prep.route.radius * 0.34;
+      const routePhase =
+        prep.medium === 'cryo'
+          ? phaseByMediumRef.current.cryo
+          : phaseByMediumRef.current.gas;
 
       for (let i = 0; i < prep.maxCount; i += 1) {
         if (i >= activeCount) {
@@ -155,17 +179,28 @@ export function Linde3DStreams({
           continue;
         }
 
-        const t = (phaseRef.current + i / activeCount) % 1;
+        const t = (routePhase + i / activeCount) % 1;
         prep.curve.getPointAt(t, scratch.pos);
         prep.curve.getTangentAt(t, scratch.tangent);
         scratch.tangent.normalize();
         scratch.quat.setFromUnitVectors(UP_AXIS, scratch.tangent);
 
-        scratch.dummy.position.copy(scratch.pos);
+        // Subtle helical shimmer inside inner fluid core
+        const swirlAngle = t * Math.PI * 6 + i * 1.9;
+        scratch.radial.crossVectors(scratch.tangent, UP_AXIS);
+        if (scratch.radial.lengthSq() < 1e-6) {
+          scratch.radial.crossVectors(scratch.tangent, RIGHT_AXIS);
+        }
+        scratch.radial
+          .normalize()
+          .multiplyScalar(Math.sin(swirlAngle) * maxRadialOffset * (prep.medium === 'cryo' ? 1 : 0.7));
+
+        scratch.dummy.position.copy(scratch.pos).add(scratch.radial);
         scratch.dummy.quaternion.copy(scratch.quat);
 
-        if (prep.medium === 'liquid') {
-          scratch.dummy.scale.set(0.95, 1.45, 0.95);
+        if (prep.medium === 'cryo') {
+          const pulse = 0.85 + Math.sin(swirlAngle * 1.5) * 0.25;
+          scratch.dummy.scale.set(pulse, pulse * 1.25, pulse);
         } else {
           scratch.dummy.scale.set(1, 1, 1);
         }
@@ -182,12 +217,14 @@ export function Linde3DStreams({
     <group name="linde3d-instanced-streams">
       {preparedRoutes.map((prep, idx) => {
         const geometry =
-          prep.medium === 'liquid' ? sharedGeometries.liquid : sharedGeometries.gas;
+          prep.medium === 'cryo' ? sharedGeometries.cryo : sharedGeometries.gas;
         const streamColor = isThermography
           ? lindeTempToThermalHex(
               resolveLindePipeTempC(prep.route.id, highPressureBar, precoolTempC, isBlowdown),
             )
-          : prep.color;
+          : prep.medium === 'cryo'
+            ? '#e0f2fe'
+            : prep.color;
 
         return (
           <instancedMesh
@@ -200,10 +237,13 @@ export function Linde3DStreams({
           >
             <meshStandardMaterial
               color={streamColor}
-              metalness={prep.medium === 'liquid' ? 0.1 : 0.22}
-              roughness={prep.medium === 'liquid' ? 0.12 : 0.25}
+              metalness={prep.medium === 'cryo' ? 0.12 : 0.18}
+              roughness={prep.medium === 'cryo' ? 0.14 : 0.28}
               emissive={streamColor}
-              emissiveIntensity={prep.medium === 'liquid' ? 0.48 : 0.55}
+              emissiveIntensity={prep.medium === 'cryo' ? 0.55 : 0.45}
+              transparent
+              opacity={prep.medium === 'cryo' ? 0.85 : 0.48}
+              depthWrite={false}
             />
           </instancedMesh>
         );

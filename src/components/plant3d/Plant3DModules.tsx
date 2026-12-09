@@ -8,7 +8,17 @@ import type {
   ThemeMode,
   ThermoRegimeId,
 } from '../../domain/types';
+import {
+  FluidFlowPiping,
+  type FluidPipeDescriptor,
+} from '../shared/FluidFlowPiping';
 import { PbrStandardMaterial } from '../shared/PlantStudioEnvironment';
+import {
+  EMPTY_SHARED_FLUID_TEXTURE_BANK,
+  classifyBoschRouteFluid,
+  createFluidNormalScale,
+  type SharedFluidTextureBank,
+} from '../shared/fluidFlow';
 import { useSharedPlantPbrTextures, type SharedPbrTextureBank } from '../shared/pbrMaterials';
 import type { GraphicsQuality } from '../shared/viewportMath';
 import {
@@ -26,7 +36,6 @@ import {
   resolveThermographyEmissiveIntensity,
   temperatureToThermalHex,
 } from './thermography3d';
-import { createPlant3DDisposableRegistry } from './webglLifecycle';
 
 export interface Plant3DModulesProps {
   reactorMode: ReactorMode;
@@ -41,6 +50,7 @@ export interface Plant3DModulesProps {
   isXRay: boolean;
   isThermography?: boolean;
   graphicsQuality?: GraphicsQuality;
+  fluidBank?: SharedFluidTextureBank;
   theme?: ThemeMode;
   palette: Plant3DThemePalette;
 }
@@ -236,6 +246,7 @@ export function Plant3DModules({
   isXRay,
   isThermography = false,
   graphicsQuality = 'high',
+  fluidBank = EMPTY_SHARED_FLUID_TEXTURE_BANK,
   theme = 'dark',
   palette,
 }: Plant3DModulesProps) {
@@ -244,6 +255,10 @@ export function Plant3DModules({
   const u500LiquidRef = useRef<THREE.Mesh | null>(null);
   const pulseTimeRef = useRef(0);
   const pbr = useSharedPlantPbrTextures(graphicsQuality);
+  const waterNormalScale = useMemo(
+    () => createFluidNormalScale(graphicsQuality),
+    [graphicsQuality],
+  );
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
@@ -273,10 +288,10 @@ export function Plant3DModules({
   }, []);
 
   useFrame((_, delta) => {
-    if (isPlaying) {
+    if (isPlaying && !isEmergencyShutdown) {
       pulseTimeRef.current += Math.min(delta, 0.05) * 2.2;
     }
-    const h2oActive = isPlaying && activeLayers.h2o_recycle;
+    const h2oActive = isPlaying && !isEmergencyShutdown && activeLayers.h2o_recycle;
     const wave = h2oActive ? Math.sin(pulseTimeRef.current) * 0.045 : 0;
     if (u300LiquidRef.current) {
       u300LiquidRef.current.scale.set(1, 1 + wave, 1);
@@ -288,21 +303,8 @@ export function Plant3DModules({
     }
   });
 
-  const { pipeMeshes, pipeFlanges, pipeSupports } = useMemo(() => {
+  const { pipeRoutes, pipeFlanges, pipeSupports } = useMemo(() => {
     const routes = buildPipeRoutes3D(reactorMode);
-    const meshes = routes.map((route) => {
-      const curvePoints = route.points.map((pt) => new THREE.Vector3(pt[0], pt[1], pt[2]));
-      const curve = new THREE.CatmullRomCurve3(curvePoints, false, 'catmullrom', 0.12);
-      const tubularSegments = Math.max(12, route.points.length * 10);
-      const geometry = new THREE.TubeGeometry(curve, tubularSegments, route.radius, 12, false);
-      return {
-        id: route.id,
-        streamId: route.streamId,
-        color: palette[route.accentKey],
-        geometry,
-      };
-    });
-
     const dirVec = new THREE.Vector3();
     const quat = new THREE.Quaternion();
     const flanges = buildPipeFlanges3D(routes).map((flange) => {
@@ -319,21 +321,33 @@ export function Plant3DModules({
     const supports = buildPipeSupports3D(reactorMode);
 
     return {
-      pipeMeshes: meshes,
+      pipeRoutes: routes,
       pipeFlanges: flanges,
       pipeSupports: supports,
     };
-  }, [reactorMode, palette]);
+  }, [reactorMode]);
 
-  useEffect(() => {
-    const registry = createPlant3DDisposableRegistry();
-    for (const pipe of pipeMeshes) {
-      registry.trackDisposable(pipe.geometry);
-    }
-    return () => {
-      registry.disposeAll();
-    };
-  }, [pipeMeshes]);
+  const boschFluidPipes = useMemo<FluidPipeDescriptor[]>(
+    () =>
+      pipeRoutes.map((route) => {
+        const classified = classifyBoschRouteFluid(route.id, route.streamId);
+        const pipeTempC = resolvePipeTempC(route.id, route.streamId, reactorTempC);
+        return {
+          id: route.id,
+          points: route.points,
+          radius: route.radius,
+          medium: classified.medium,
+          variant: classified.variant,
+          isLayerVisible: activeLayers[route.streamId],
+          isCryo: false,
+          thermalColor: isThermography ? temperatureToThermalHex(pipeTempC) : null,
+          thermalEmissive: isThermography
+            ? resolveThermographyEmissiveIntensity(pipeTempC)
+            : 0,
+        };
+      }),
+    [pipeRoutes, activeLayers, reactorTempC, isThermography],
+  );
 
   const thermal = useMemo(
     () => resolveReactorThermalVisual(reactorTempC, regime, palette),
@@ -391,51 +405,17 @@ export function Plant3DModules({
 
   return (
     <group>
-      {/* Interconnecting Translucent Process Pipes (revealing live internal media streams) */}
+      {/* Double-Walled Sight-Glass Process Pipes (revealing textured internal media & gas streams) */}
       <group>
-        {pipeMeshes.map((pipe) => {
-          const isLayerActive = activeLayers[pipe.streamId];
-          const pipeTempC = resolvePipeTempC(pipe.id, pipe.streamId, reactorTempC);
-          const thermalColor = temperatureToThermalHex(pipeTempC);
-          const displayColor = isThermography
-            ? isLayerActive
-              ? thermalColor
-              : palette.borderSubtle
-            : isLayerActive
-              ? pipe.color
-              : palette.borderSubtle;
-          const emissiveColor = isLayerActive
-            ? isThermography
-              ? thermalColor
-              : pipe.color
-            : '#000000';
-          const emissiveInt = isLayerActive
-            ? isThermography
-              ? resolveThermographyEmissiveIntensity(pipeTempC)
-              : 0.16
-            : 0;
-
-          return (
-            <mesh key={pipe.id} geometry={pipe.geometry}>
-              <PbrStandardMaterial
-                preset="brushedSteel"
-                pbr={pbr.steelPipe}
-                quality={graphicsQuality}
-                theme={theme}
-                tintColor={displayColor}
-                fallbackColor={displayColor}
-                thermalColor={isThermography && isLayerActive ? thermalColor : null}
-                disableMaps={isXRay || !isLayerActive}
-                metalness={0.35}
-                emissive={emissiveColor}
-                emissiveIntensity={emissiveInt}
-                transparent
-                opacity={isLayerActive ? (isXRay ? 0.24 : isThermography ? 0.56 : 0.42) : 0.14}
-                depthWrite={false}
-              />
-            </mesh>
-          );
-        })}
+        <FluidFlowPiping
+          name="plant3d-fluid-piping"
+          pipes={boschFluidPipes}
+          fluidBank={fluidBank}
+          graphicsQuality={graphicsQuality}
+          theme={theme}
+          isXRay={isXRay}
+          isThermography={isThermography}
+        />
 
         {/* Bolted Pipe End Flanges */}
         {pipeFlanges.map((flange) => (
@@ -859,9 +839,13 @@ export function Plant3DModules({
         <mesh ref={u300LiquidRef} position={[0.85, 0.85, 0.2]}>
           <cylinderGeometry args={[0.29, 0.29, 0.92, 18]} />
           <meshStandardMaterial
-            color={isThermography ? u300WaterHex : palette.accentH2o}
-            metalness={0.1}
-            roughness={0.18}
+            key={fluidBank.water.isLoaded ? 'u300-water-tex' : 'u300-water-flat'}
+            color={isThermography ? u300WaterHex : '#38bdf8'}
+            map={fluidBank.water.map}
+            normalMap={fluidBank.water.normalMap}
+            normalScale={waterNormalScale}
+            metalness={0.08}
+            roughness={0.14}
             emissive={isThermography ? u300WaterHex : palette.accentH2o}
             emissiveIntensity={
               isThermography
@@ -870,6 +854,8 @@ export function Plant3DModules({
                   ? 0.24
                   : 0.05
             }
+            transparent={fluidBank.water.isLoaded}
+            opacity={0.7}
           />
         </mesh>
         {/* Feedwater Circulation Pump Skid */}
@@ -1233,9 +1219,13 @@ export function Plant3DModules({
         <mesh ref={u500LiquidRef} position={[0.75, 0.65, 0.3]}>
           <cylinderGeometry args={[0.27, 0.27, 0.56, 18]} />
           <meshStandardMaterial
-            color={isThermography ? u500CondenserHex : palette.accentH2o}
-            metalness={0.1}
-            roughness={0.16}
+            key={fluidBank.water.isLoaded ? 'u500-water-tex' : 'u500-water-flat'}
+            color={isThermography ? u500CondenserHex : '#38bdf8'}
+            map={fluidBank.water.map}
+            normalMap={fluidBank.water.normalMap}
+            normalScale={waterNormalScale}
+            metalness={0.08}
+            roughness={0.14}
             emissive={isThermography ? u500CondenserHex : palette.accentH2o}
             emissiveIntensity={
               isThermography
@@ -1244,6 +1234,8 @@ export function Plant3DModules({
                   ? 0.26
                   : 0.06
             }
+            transparent={fluidBank.water.isLoaded}
+            opacity={0.72}
           />
         </mesh>
       </group>

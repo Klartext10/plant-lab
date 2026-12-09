@@ -5,8 +5,17 @@ import type { LindeModuleId, LindeStreamId } from '../../domain/lindePlantModel'
 import type { ThemeMode } from '../../domain/types';
 import type { LindeOperatingScenarioId, LindeProcessMode } from '../../utils/lindePhysics';
 import type { Plant3DThemePalette } from '../plant3d/themePalette3d';
-import { createPlant3DDisposableRegistry } from '../plant3d/webglLifecycle';
+import {
+  FluidFlowPiping,
+  type FluidPipeDescriptor,
+} from '../shared/FluidFlowPiping';
 import { PbrStandardMaterial } from '../shared/PlantStudioEnvironment';
+import {
+  EMPTY_SHARED_FLUID_TEXTURE_BANK,
+  classifyLindeRouteFluid,
+  createFluidNormalScale,
+  type SharedFluidTextureBank,
+} from '../shared/fluidFlow';
 import { useSharedPlantPbrTextures, type SharedPbrTextureBank } from '../shared/pbrMaterials';
 import type { GraphicsQuality } from '../shared/viewportMath';
 import {
@@ -15,7 +24,6 @@ import {
   buildLindePipeFlanges3D,
   buildLindePipeRoutes3D,
   resolveLindeMaterialPalette,
-  resolveLindeStreamColor,
   type LindeMaterialPalette,
   type LindeModule3DLayoutSpec,
 } from './linde3dLayout';
@@ -47,6 +55,7 @@ export interface Linde3DModulesProps {
   isXRay: boolean;
   isThermography: boolean;
   graphicsQuality?: GraphicsQuality;
+  fluidBank?: SharedFluidTextureBank;
   theme?: ThemeMode;
   palette: Plant3DThemePalette;
 }
@@ -133,6 +142,7 @@ export function Linde3DModules({
   isXRay,
   isThermography,
   graphicsQuality = 'high',
+  fluidBank = EMPTY_SHARED_FLUID_TEXTURE_BANK,
   theme = 'dark',
   palette,
 }: Linde3DModulesProps) {
@@ -143,6 +153,10 @@ export function Linde3DModules({
 
   const matPalette = useMemo(() => resolveLindeMaterialPalette(theme), [theme]);
   const pbr = useSharedPlantPbrTextures(graphicsQuality);
+  const cryoNormalScale = useMemo(
+    () => createFluidNormalScale(graphicsQuality),
+    [graphicsQuality],
+  );
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
@@ -171,17 +185,10 @@ export function Linde3DModules({
 
   const pipeRoutes = useMemo(() => buildLindePipeRoutes3D(mode), [mode]);
 
-  const { pipeMeshes, pipeFlanges } = useMemo(() => {
-    const meshes = pipeRoutes.map((route) => {
-      const vecs = route.points.map((pt) => new THREE.Vector3(pt[0], pt[1], pt[2]));
-      const curve = new THREE.CatmullRomCurve3(vecs, false, 'catmullrom', 0.12);
-      const geometry = new THREE.TubeGeometry(curve, 34, route.radius, 12, false);
-      return { route, geometry };
-    });
-
+  const pipeFlanges = useMemo(() => {
     const dirVec = new THREE.Vector3();
     const quat = new THREE.Quaternion();
-    const flanges = buildLindePipeFlanges3D(pipeRoutes).map((flange) => {
+    return buildLindePipeFlanges3D(pipeRoutes).map((flange) => {
       dirVec.set(flange.axisDir[0], flange.axisDir[1], flange.axisDir[2]).normalize();
       quat.setFromUnitVectors(UP_VECTOR, dirVec);
       return {
@@ -191,19 +198,77 @@ export function Linde3DModules({
         radius: flange.radius,
       };
     });
-
-    return { pipeMeshes: meshes, pipeFlanges: flanges };
   }, [pipeRoutes]);
 
-  useEffect(() => {
-    const registry = createPlant3DDisposableRegistry();
-    for (const item of pipeMeshes) {
-      registry.trackDisposable(item.geometry);
-    }
-    return () => {
-      registry.disposeAll();
-    };
-  }, [pipeMeshes]);
+  const lindeFluidPipes = useMemo<FluidPipeDescriptor[]>(
+    () =>
+      pipeRoutes.map((route) => {
+        const classified = classifyLindeRouteFluid(route.id, route.streamId);
+        const pipeTemp = resolveLindePipeTempC(
+          route.id,
+          highPressureBar,
+          precoolTempC,
+          isBlowdown,
+        );
+        return {
+          id: route.id,
+          points: route.points,
+          radius: route.radius,
+          medium: classified.medium,
+          variant: classified.variant,
+          isLayerVisible: activeLayers[route.streamId],
+          isCryo: CRYO_STREAM_SET.has(route.streamId),
+          thermalColor: isThermography ? lindeTempToThermalHex(pipeTemp) : null,
+          thermalEmissive: isThermography
+            ? resolveLindeThermalEmissiveIntensity(pipeTemp) * 0.8
+            : 0,
+        };
+      }),
+    [pipeRoutes, activeLayers, highPressureBar, precoolTempC, isBlowdown, isThermography],
+  );
+
+  const compressorCoolingPipes = useMemo<FluidPipeDescriptor[]>(() => {
+    const supplyTemp = isBlowdown ? 22 : 34;
+    const returnTemp = isBlowdown ? 22 : 54;
+    return [
+      {
+        id: 'l200-cool-water-supply',
+        points: [
+          [-0.58, 0.3, -0.82],
+          [-0.25, 0.96, -0.72],
+          [0.25, 1.48, -0.68],
+          [0.78, 1.48, -0.58],
+        ],
+        radius: 0.036,
+        medium: 'water',
+        variant: 'water',
+        isLayerVisible: !isBlowdown || isThermography,
+        isCryo: false,
+        thermalColor: isThermography ? lindeTempToThermalHex(supplyTemp) : null,
+        thermalEmissive: isThermography
+          ? resolveLindeThermalEmissiveIntensity(supplyTemp) * 0.72
+          : 0,
+      },
+      {
+        id: 'l200-cool-water-return',
+        points: [
+          [0.78, 1.48, 0.58],
+          [0.25, 1.48, 0.68],
+          [-0.25, 0.96, 0.72],
+          [-0.58, 0.3, 0.82],
+        ],
+        radius: 0.036,
+        medium: 'water',
+        variant: 'water',
+        isLayerVisible: !isBlowdown || isThermography,
+        isCryo: false,
+        thermalColor: isThermography ? lindeTempToThermalHex(returnTemp) : null,
+        thermalEmissive: isThermography
+          ? resolveLindeThermalEmissiveIntensity(returnTemp) * 0.72
+          : 0,
+      },
+    ];
+  }, [isBlowdown, isThermography]);
 
   const moduleThermalHex = (id: LindeModuleId): string | null => {
     if (!isThermography) return null;
@@ -462,6 +527,16 @@ export function Linde3DModules({
             thermalColor={tComp}
           />
         </mesh>
+        {/* Intercooler cooling-water circulation sight-glass tubes */}
+        <FluidFlowPiping
+          name="linde-compressor-cooling-water"
+          pipes={compressorCoolingPipes}
+          fluidBank={fluidBank}
+          graphicsQuality={graphicsQuality}
+          theme={theme}
+          isXRay={isXRay}
+          isThermography={isThermography}
+        />
       </group>
 
       {/* L-300: Twin Molecular Sieve Adsorbers & Precooler */}
@@ -1158,11 +1233,17 @@ export function Linde3DModules({
           <mesh position={[0, -0.15, 0]} renderOrder={1}>
             <cylinderGeometry args={[0.52, 0.52, 2.75, 18]} />
             <meshStandardMaterial
-              color={tTanks ?? palette.accentH2o}
-              metalness={0.25}
-              roughness={0.22}
+              key={fluidBank.cryo.isLoaded ? 'lox-cryo-tex' : 'lox-cryo-flat'}
+              color={tTanks ?? '#7dd3fc'}
+              map={fluidBank.cryo.map}
+              normalMap={fluidBank.cryo.normalMap}
+              normalScale={cryoNormalScale}
+              metalness={0.14}
+              roughness={0.18}
               emissive={tTanks ?? palette.accentH2o}
-              emissiveIntensity={0.32}
+              emissiveIntensity={0.34}
+              transparent={fluidBank.cryo.isLoaded}
+              opacity={0.86}
             />
           </mesh>
           {/* Outer frosted vacuum jacket */}
@@ -1260,11 +1341,17 @@ export function Linde3DModules({
           <mesh position={[0, -0.15, 0]} renderOrder={1}>
             <cylinderGeometry args={[0.52, 0.52, 2.75, 18]} />
             <meshStandardMaterial
+              key={fluidBank.cryo.isLoaded ? 'lin-cryo-tex' : 'lin-cryo-flat'}
               color={tTanks ?? '#bae6fd'}
-              metalness={0.25}
-              roughness={0.22}
-              transparent={mode === 'simple-linde'}
-              opacity={mode === 'simple-linde' ? 0.25 : 1}
+              map={fluidBank.cryo.map}
+              normalMap={fluidBank.cryo.normalMap}
+              normalScale={cryoNormalScale}
+              metalness={0.14}
+              roughness={0.18}
+              emissive={tTanks ?? '#7dd3fc'}
+              emissiveIntensity={mode === 'double-linde' ? 0.28 : 0.08}
+              transparent={mode === 'simple-linde' || fluidBank.cryo.isLoaded}
+              opacity={mode === 'simple-linde' ? 0.25 : 0.88}
               depthWrite={mode === 'double-linde'}
             />
           </mesh>
@@ -1387,45 +1474,17 @@ export function Linde3DModules({
         </mesh>
       </group>
 
-      {/* Rigid 3D Process Pipelines, Bolted Flanges & V-502 Blowdown Riser Stack */}
+      {/* Double-Walled Sight-Glass Process Pipelines, Bolted Flanges & V-502 Blowdown Riser Stack */}
       <group name="linde3d-pipelines">
-        {pipeMeshes.map(({ route, geometry }) => {
-          const isLayerVisible = activeLayers[route.streamId];
-          const baseColor = resolveLindeStreamColor(route.streamId, palette);
-          const pipeTemp = resolveLindePipeTempC(
-            route.id,
-            highPressureBar,
-            precoolTempC,
-            isBlowdown,
-          );
-          const activeColor = isThermography ? lindeTempToThermalHex(pipeTemp) : baseColor;
-          const isCryo = CRYO_STREAM_SET.has(route.streamId);
-
-          return (
-            <mesh key={route.id} geometry={geometry}>
-              <PbrStandardMaterial
-                preset={isCryo ? 'frostCryo' : 'brushedSteel'}
-                pbr={isCryo ? pbr.cryoPipe : pbr.steelPipe}
-                quality={graphicsQuality}
-                theme={theme}
-                tintColor={activeColor}
-                fallbackColor={activeColor}
-                thermalColor={isThermography ? activeColor : null}
-                disableMaps={!isLayerVisible || isXRay}
-                transparent={!isLayerVisible || isXRay}
-                opacity={!isLayerVisible ? 0.14 : isXRay ? 0.52 : 0.94}
-                emissive={activeColor}
-                emissiveIntensity={
-                  isThermography
-                    ? resolveLindeThermalEmissiveIntensity(pipeTemp) * 0.72
-                    : isLayerVisible
-                      ? 0.22
-                      : 0.05
-                }
-              />
-            </mesh>
-          );
-        })}
+        <FluidFlowPiping
+          name="linde3d-fluid-piping"
+          pipes={lindeFluidPipes}
+          fluidBank={fluidBank}
+          graphicsQuality={graphicsQuality}
+          theme={theme}
+          isXRay={isXRay}
+          isThermography={isThermography}
+        />
 
         {/* Bolted Pipe End Flanges */}
         {pipeFlanges.map((flange) => (

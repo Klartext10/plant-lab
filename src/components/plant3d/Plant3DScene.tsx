@@ -7,10 +7,15 @@ import type {
   ThermoRegimeId,
   Valve3DId,
 } from '../../domain/types';
+import { FluidFlowAnimator } from '../shared/FluidFlowPiping';
 import {
   PbrStandardMaterial,
   PlantStudioEnvironment,
 } from '../shared/PlantStudioEnvironment';
+import {
+  computeBoschFluidFlowSpeeds,
+  useSharedFluidFlowTextures,
+} from '../shared/fluidFlow';
 import { useSharedPlantPbrTextures } from '../shared/pbrMaterials';
 import type { CameraGoal } from '../shared/viewportMath';
 import { Plant3DCameraRig } from './Plant3DCameraRig';
@@ -82,6 +87,18 @@ export function Plant3DScene({
   );
   const qualityPreset = GRAPHICS_QUALITY_PRESETS[graphicsQuality];
   const pbr = useSharedPlantPbrTextures(graphicsQuality);
+  const fluidBank = useSharedFluidFlowTextures(graphicsQuality);
+
+  const fluidSpeeds = useMemo(
+    () =>
+      computeBoschFluidFlowSpeeds({
+        annualCo2Tonnes,
+        reactorTempC,
+        isEmergencyShutdown,
+        isPlaying,
+      }),
+    [annualCo2Tonnes, reactorTempC, isEmergencyShutdown, isPlaying],
+  );
 
   const pointLightColor = isThermography
     ? temperatureToThermalHex(reactorTempC)
@@ -92,6 +109,7 @@ export function Plant3DScene({
 
   return (
     <>
+      <FluidFlowAnimator fluidBank={fluidBank} speeds={fluidSpeeds} />
       <color attach="background" args={[palette.bgCanvas]} />
       <PlantStudioEnvironment quality={graphicsQuality} theme={theme} />
 
@@ -138,6 +156,7 @@ export function Plant3DScene({
         isXRay={isXRay}
         isThermography={isThermography}
         graphicsQuality={graphicsQuality}
+        fluidBank={fluidBank}
         theme={theme}
         palette={palette}
       />
@@ -158,6 +177,7 @@ export function Plant3DScene({
         annualCo2Tonnes={annualCo2Tonnes}
         reactorTempC={reactorTempC}
         isPlaying={isPlaying}
+        isEmergencyShutdown={isEmergencyShutdown}
         isThermography={isThermography}
         activeLayers={activeLayers}
         particleDensityScale={qualityPreset.particleDensityScale}

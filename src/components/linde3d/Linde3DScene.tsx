@@ -4,10 +4,15 @@ import type { ThemeMode } from '../../domain/types';
 import type { LindeOperatingScenarioId, LindeProcessMode } from '../../utils/lindePhysics';
 import type { Plant3DThemePalette } from '../plant3d/themePalette3d';
 import { FreeFlyCameraRig } from '../shared/FreeFlyCameraRig';
+import { FluidFlowAnimator } from '../shared/FluidFlowPiping';
 import {
   PbrStandardMaterial,
   PlantStudioEnvironment,
 } from '../shared/PlantStudioEnvironment';
+import {
+  computeLindeFluidFlowSpeeds,
+  useSharedFluidFlowTextures,
+} from '../shared/fluidFlow';
 import { useSharedPlantPbrTextures } from '../shared/pbrMaterials';
 import type { CameraGoal } from '../shared/viewportMath';
 import { Linde3DModules } from './Linde3DModules';
@@ -80,11 +85,25 @@ export function Linde3DScene({
   const qualityPreset = GRAPHICS_QUALITY_PRESETS[graphicsQuality];
   const matPalette = useMemo(() => resolveLindeMaterialPalette(theme), [theme]);
   const pbr = useSharedPlantPbrTextures(graphicsQuality);
+  const fluidBank = useSharedFluidFlowTextures(graphicsQuality);
   const isBlowdown = operatingScenario === 'blowdown';
   const compTemp = resolveLindeCompressorTempC(highPressureBar, isBlowdown);
 
+  const fluidSpeeds = useMemo(
+    () =>
+      computeLindeFluidFlowSpeeds({
+        annualAirTonnes,
+        highPressureBar,
+        liquidYieldPct,
+        operatingScenario,
+        isPlaying,
+      }),
+    [annualAirTonnes, highPressureBar, liquidYieldPct, operatingScenario, isPlaying],
+  );
+
   return (
     <>
+      <FluidFlowAnimator fluidBank={fluidBank} speeds={fluidSpeeds} />
       <color attach="background" args={[palette.bgCanvas]} />
       <PlantStudioEnvironment quality={graphicsQuality} theme={theme} />
 
@@ -148,6 +167,7 @@ export function Linde3DScene({
         isXRay={isXRay}
         isThermography={isThermography}
         graphicsQuality={graphicsQuality}
+        fluidBank={fluidBank}
         theme={theme}
         palette={palette}
       />
