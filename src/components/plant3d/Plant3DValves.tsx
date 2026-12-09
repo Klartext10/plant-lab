@@ -1,6 +1,9 @@
 import type { ThreeEvent } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { ReactorMode, Valve3DId, ValveState } from '../../domain/types';
+import type { ReactorMode, ThemeMode, Valve3DId, ValveState } from '../../domain/types';
+import { PbrStandardMaterial } from '../shared/PlantStudioEnvironment';
+import { useSharedPlantPbrTextures } from '../shared/pbrMaterials';
+import type { GraphicsQuality } from '../shared/viewportMath';
 import { buildValves3D, type ValveRuntimeStatus } from './plant3dLayout';
 import type { Plant3DThemePalette } from './themePalette3d';
 
@@ -9,6 +12,9 @@ export interface Plant3DValvesProps {
   valveStates: Readonly<Record<Valve3DId, ValveRuntimeStatus>>;
   selectedValveId: Valve3DId | null;
   onSelectValve: (id: Valve3DId) => void;
+  graphicsQuality?: GraphicsQuality;
+  theme?: ThemeMode;
+  isThermography?: boolean;
   palette: Plant3DThemePalette;
 }
 
@@ -23,10 +29,14 @@ export function Plant3DValves({
   valveStates,
   selectedValveId,
   onSelectValve,
+  graphicsQuality = 'high',
+  theme = 'dark',
+  isThermography = false,
   palette,
 }: Plant3DValvesProps) {
   const [hoveredValveId, setHoveredValveId] = useState<Valve3DId | null>(null);
   const valves = useMemo(() => buildValves3D(reactorMode), [reactorMode]);
+  const pbr = useSharedPlantPbrTextures(graphicsQuality);
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
@@ -73,26 +83,58 @@ export function Plant3DValves({
             <group rotation={spec.rotation}>
               <mesh>
                 <cylinderGeometry args={[0.105, 0.105, 0.24, 14]} />
-                <meshStandardMaterial
-                  color={isSelected ? palette.accentPrimary : palette.bgSurface3}
-                  metalness={0.72}
-                  roughness={0.28}
+                <PbrStandardMaterial
+                  preset="brushedSteel"
+                  pbr={pbr.steelTrim}
+                  quality={graphicsQuality}
+                  theme={theme}
+                  tintColor={isSelected ? palette.accentPrimary : '#cbd5e1'}
+                  fallbackColor={isSelected ? palette.accentPrimary : palette.bgSurface3}
+                  disableMaps={isThermography}
+                  metalness={0.68}
                 />
               </mesh>
               <mesh position={[0, -0.11, 0]}>
                 <cylinderGeometry args={[0.145, 0.145, 0.04, 14]} />
-                <meshStandardMaterial color={palette.borderStrong} metalness={0.75} roughness={0.28} />
+                <PbrStandardMaterial
+                  preset="brushedSteel"
+                  pbr={pbr.steelTrim}
+                  quality={graphicsQuality}
+                  theme={theme}
+                  tintColor="#e2e8f0"
+                  fallbackColor={palette.borderStrong}
+                  disableMaps={isThermography}
+                  metalness={0.72}
+                />
               </mesh>
               <mesh position={[0, 0.11, 0]}>
                 <cylinderGeometry args={[0.145, 0.145, 0.04, 14]} />
-                <meshStandardMaterial color={palette.borderStrong} metalness={0.75} roughness={0.28} />
+                <PbrStandardMaterial
+                  preset="brushedSteel"
+                  pbr={pbr.steelTrim}
+                  quality={graphicsQuality}
+                  theme={theme}
+                  tintColor="#e2e8f0"
+                  fallbackColor={palette.borderStrong}
+                  disableMaps={isThermography}
+                  metalness={0.72}
+                />
               </mesh>
             </group>
 
             {/* Upright bonnet, illuminated status ring & actuator */}
             <mesh position={[0, 0.14, 0]}>
               <cylinderGeometry args={[0.048, 0.062, 0.2, 12]} />
-              <meshStandardMaterial color={palette.borderStrong} metalness={0.7} roughness={0.32} />
+              <PbrStandardMaterial
+                preset="brushedSteel"
+                pbr={pbr.steelTrim}
+                quality={graphicsQuality}
+                theme={theme}
+                tintColor="#cbd5e1"
+                fallbackColor={palette.borderStrong}
+                disableMaps={isThermography}
+                metalness={0.68}
+              />
             </mesh>
 
             {/* Live Open / Throttled / Closed Status Collar */}
@@ -117,11 +159,29 @@ export function Plant3DValves({
                 </mesh>
                 <mesh>
                   <boxGeometry args={[0.22, 0.018, 0.022]} />
-                  <meshStandardMaterial color={palette.borderStrong} metalness={0.6} roughness={0.35} />
+                  <PbrStandardMaterial
+                    preset="brushedSteel"
+                    pbr={pbr.steelTrim}
+                    quality={graphicsQuality}
+                    theme={theme}
+                    tintColor="#e2e8f0"
+                    fallbackColor={palette.borderStrong}
+                    disableMaps={isThermography}
+                    metalness={0.65}
+                  />
                 </mesh>
                 <mesh rotation={[0, Math.PI / 2, 0]}>
                   <boxGeometry args={[0.22, 0.018, 0.022]} />
-                  <meshStandardMaterial color={palette.borderStrong} metalness={0.6} roughness={0.35} />
+                  <PbrStandardMaterial
+                    preset="brushedSteel"
+                    pbr={pbr.steelTrim}
+                    quality={graphicsQuality}
+                    theme={theme}
+                    tintColor="#e2e8f0"
+                    fallbackColor={palette.borderStrong}
+                    disableMaps={isThermography}
+                    metalness={0.65}
+                  />
                 </mesh>
               </group>
             )}
@@ -130,10 +190,15 @@ export function Plant3DValves({
               <group position={[0, 0.3, 0]}>
                 <mesh>
                   <cylinderGeometry args={[0.095, 0.085, 0.15, 16]} />
-                  <meshStandardMaterial
-                    color={palette.bgSurface2}
-                    metalness={0.55}
-                    roughness={0.35}
+                  <PbrStandardMaterial
+                    preset="brushedSteel"
+                    pbr={pbr.steelTrim}
+                    quality={graphicsQuality}
+                    theme={theme}
+                    tintColor="#94a3b8"
+                    fallbackColor={palette.bgSurface2}
+                    disableMaps={isThermography}
+                    metalness={0.58}
                   />
                 </mesh>
                 <mesh position={[0, 0.09, 0]}>
@@ -151,7 +216,16 @@ export function Plant3DValves({
               <group position={[0, 0.31, 0]}>
                 <mesh>
                   <boxGeometry args={[0.2, 0.16, 0.2]} />
-                  <meshStandardMaterial color={palette.bgSurface2} metalness={0.65} roughness={0.35} />
+                  <PbrStandardMaterial
+                    preset="brushedSteel"
+                    pbr={pbr.steelTrim}
+                    quality={graphicsQuality}
+                    theme={theme}
+                    tintColor="#94a3b8"
+                    fallbackColor={palette.bgSurface2}
+                    disableMaps={isThermography}
+                    metalness={0.62}
+                  />
                 </mesh>
                 <mesh position={[0, 0.11, 0]}>
                   <cylinderGeometry args={[0.06, 0.06, 0.07, 12]} />

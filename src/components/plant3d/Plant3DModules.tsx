@@ -5,8 +5,12 @@ import type {
   PlantModuleId,
   ReactorMode,
   StreamId,
+  ThemeMode,
   ThermoRegimeId,
 } from '../../domain/types';
+import { PbrStandardMaterial } from '../shared/PlantStudioEnvironment';
+import { useSharedPlantPbrTextures, type SharedPbrTextureBank } from '../shared/pbrMaterials';
+import type { GraphicsQuality } from '../shared/viewportMath';
 import {
   MODULE_3D_LAYOUT,
   buildPipeFlanges3D,
@@ -36,6 +40,8 @@ export interface Plant3DModulesProps {
   onSelectModule: (id: PlantModuleId) => void;
   isXRay: boolean;
   isThermography?: boolean;
+  graphicsQuality?: GraphicsQuality;
+  theme?: ThemeMode;
   palette: Plant3DThemePalette;
 }
 
@@ -45,6 +51,9 @@ function SkidContainerShell({
   layout,
   accentColor,
   palette,
+  pbr,
+  graphicsQuality,
+  theme,
   isXRay,
   isSelected,
   isHovered,
@@ -53,6 +62,9 @@ function SkidContainerShell({
   layout: Module3DLayoutSpec;
   accentColor: string;
   palette: Plant3DThemePalette;
+  pbr: SharedPbrTextureBank;
+  graphicsQuality: GraphicsQuality;
+  theme: ThemeMode;
   isXRay: boolean;
   isSelected: boolean;
   isHovered: boolean;
@@ -77,13 +89,17 @@ function SkidContainerShell({
 
   return (
     <group>
-      {/* Skid base deck */}
+      {/* Skid base deck with dark treadplate PBR */}
       <mesh position={[0, 0.08, 0]} receiveShadow>
         <boxGeometry args={[w, 0.16, d]} />
-        <meshStandardMaterial
-          color={thermalColor ?? palette.bgSurface2}
-          metalness={thermalColor ? 0.35 : 0.55}
-          roughness={0.55}
+        <PbrStandardMaterial
+          preset="darkTreadplate"
+          pbr={pbr.skidTreadplate}
+          quality={graphicsQuality}
+          theme={theme}
+          tintColor={theme === 'light' ? '#e2e8f0' : '#cbd5e1'}
+          fallbackColor={palette.bgSurface2}
+          thermalColor={thermalColor}
           emissive={thermalColor ?? '#000000'}
           emissiveIntensity={thermalColor ? 0.14 : 0}
         />
@@ -106,10 +122,15 @@ function SkidContainerShell({
       {postOffsets.map(([px, pz], idx) => (
         <mesh key={idx} position={[px, h / 2 + 0.08, pz]}>
           <boxGeometry args={[postRadius * 2, h, postRadius * 2]} />
-          <meshStandardMaterial
-            color={frameColor}
+          <PbrStandardMaterial
+            preset="brushedSteel"
+            pbr={pbr.steelTrim}
+            quality={graphicsQuality}
+            theme={theme}
+            tintColor={frameColor}
+            fallbackColor={frameColor}
+            disableMaps={Boolean(thermalColor)}
             metalness={0.6}
-            roughness={0.35}
             emissive={isSelected ? effectiveAccent : '#000000'}
             emissiveIntensity={isSelected ? 0.35 : 0}
           />
@@ -119,28 +140,69 @@ function SkidContainerShell({
       {/* Top perimeter beams */}
       <mesh position={[0, h + 0.08, -d / 2 + postRadius]}>
         <boxGeometry args={[w, 0.07, 0.07]} />
-        <meshStandardMaterial color={frameColor} metalness={0.6} roughness={0.35} />
+        <PbrStandardMaterial
+          preset="brushedSteel"
+          pbr={pbr.steelTrim}
+          quality={graphicsQuality}
+          theme={theme}
+          tintColor={frameColor}
+          fallbackColor={frameColor}
+          disableMaps={Boolean(thermalColor)}
+          metalness={0.6}
+        />
       </mesh>
       <mesh position={[0, h + 0.08, d / 2 - postRadius]}>
         <boxGeometry args={[w, 0.07, 0.07]} />
-        <meshStandardMaterial color={frameColor} metalness={0.6} roughness={0.35} />
+        <PbrStandardMaterial
+          preset="brushedSteel"
+          pbr={pbr.steelTrim}
+          quality={graphicsQuality}
+          theme={theme}
+          tintColor={frameColor}
+          fallbackColor={frameColor}
+          disableMaps={Boolean(thermalColor)}
+          metalness={0.6}
+        />
       </mesh>
       <mesh position={[-w / 2 + postRadius, h + 0.08, 0]}>
         <boxGeometry args={[0.07, 0.07, d]} />
-        <meshStandardMaterial color={frameColor} metalness={0.6} roughness={0.35} />
+        <PbrStandardMaterial
+          preset="brushedSteel"
+          pbr={pbr.steelTrim}
+          quality={graphicsQuality}
+          theme={theme}
+          tintColor={frameColor}
+          fallbackColor={frameColor}
+          disableMaps={Boolean(thermalColor)}
+          metalness={0.6}
+        />
       </mesh>
       <mesh position={[w / 2 - postRadius, h + 0.08, 0]}>
         <boxGeometry args={[0.07, 0.07, d]} />
-        <meshStandardMaterial color={frameColor} metalness={0.6} roughness={0.35} />
+        <PbrStandardMaterial
+          preset="brushedSteel"
+          pbr={pbr.steelTrim}
+          quality={graphicsQuality}
+          theme={theme}
+          tintColor={frameColor}
+          fallbackColor={frameColor}
+          disableMaps={Boolean(thermalColor)}
+          metalness={0.6}
+        />
       </mesh>
 
       {/* Container side & roof shell (becomes X-Ray translucent on toggle) */}
       <mesh position={[0, h / 2 + 0.12, 0]}>
         <boxGeometry args={[w - 0.14, h - 0.12, d - 0.14]} />
-        <meshStandardMaterial
-          color={thermalColor ?? palette.bgSurface3}
-          metalness={0.25}
-          roughness={0.6}
+        <PbrStandardMaterial
+          preset="coldboxPanel"
+          pbr={pbr.enclosurePanel}
+          quality={graphicsQuality}
+          theme={theme}
+          tintColor={palette.bgSurface3}
+          fallbackColor={palette.bgSurface3}
+          thermalColor={thermalColor}
+          disableMaps={isXRay || Boolean(thermalColor)}
           transparent
           opacity={isXRay ? 0.14 : thermalColor ? 0.28 : 0.42}
           depthWrite={false}
@@ -173,12 +235,15 @@ export function Plant3DModules({
   onSelectModule,
   isXRay,
   isThermography = false,
+  graphicsQuality = 'high',
+  theme = 'dark',
   palette,
 }: Plant3DModulesProps) {
   const [hoveredId, setHoveredId] = useState<PlantModuleId | null>(null);
   const u300LiquidRef = useRef<THREE.Mesh | null>(null);
   const u500LiquidRef = useRef<THREE.Mesh | null>(null);
   const pulseTimeRef = useRef(0);
+  const pbr = useSharedPlantPbrTextures(graphicsQuality);
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
@@ -352,10 +417,16 @@ export function Plant3DModules({
 
           return (
             <mesh key={pipe.id} geometry={pipe.geometry}>
-              <meshStandardMaterial
-                color={displayColor}
+              <PbrStandardMaterial
+                preset="brushedSteel"
+                pbr={pbr.steelPipe}
+                quality={graphicsQuality}
+                theme={theme}
+                tintColor={displayColor}
+                fallbackColor={displayColor}
+                thermalColor={isThermography && isLayerActive ? thermalColor : null}
+                disableMaps={isXRay || !isLayerActive}
                 metalness={0.35}
-                roughness={0.3}
                 emissive={emissiveColor}
                 emissiveIntensity={emissiveInt}
                 transparent
@@ -374,7 +445,16 @@ export function Plant3DModules({
             quaternion={flange.quaternion}
           >
             <cylinderGeometry args={[flange.radius, flange.radius, 0.045, 14]} />
-            <meshStandardMaterial color={palette.borderStrong} metalness={0.75} roughness={0.28} />
+            <PbrStandardMaterial
+              preset="brushedSteel"
+              pbr={pbr.steelTrim}
+              quality={graphicsQuality}
+              theme={theme}
+              tintColor="#e2e8f0"
+              fallbackColor={palette.borderStrong}
+              disableMaps={isThermography}
+              metalness={0.75}
+            />
           </mesh>
         ))}
 
@@ -383,11 +463,28 @@ export function Plant3DModules({
           <group key={sup.id} position={[sup.x, 0, sup.z]}>
             <mesh position={[0, sup.topY / 2, 0]}>
               <cylinderGeometry args={[0.032, 0.038, sup.topY, 8]} />
-              <meshStandardMaterial color={palette.borderStrong} metalness={0.65} roughness={0.4} />
+              <PbrStandardMaterial
+                preset="brushedSteel"
+                pbr={pbr.steelTrim}
+                quality={graphicsQuality}
+                theme={theme}
+                tintColor="#cbd5e1"
+                fallbackColor={palette.borderStrong}
+                disableMaps={isThermography}
+                metalness={0.65}
+              />
             </mesh>
             <mesh position={[0, 0.025, 0]}>
               <boxGeometry args={[0.18, 0.05, 0.18]} />
-              <meshStandardMaterial color={palette.bgSurface2} metalness={0.6} roughness={0.45} />
+              <PbrStandardMaterial
+                preset="darkTreadplate"
+                pbr={pbr.skidTreadplate}
+                quality={graphicsQuality}
+                theme={theme}
+                fallbackColor={palette.bgSurface2}
+                disableMaps={isThermography}
+                metalness={0.55}
+              />
             </mesh>
           </group>
         ))}
@@ -404,6 +501,9 @@ export function Plant3DModules({
           layout={u100}
           accentColor={palette[u100.accentKey]}
           palette={palette}
+          pbr={pbr}
+          graphicsQuality={graphicsQuality}
+          theme={theme}
           isXRay={isXRay}
           isSelected={isHighlighted(u100.id)}
           isHovered={hoveredId === u100.id}
@@ -412,15 +512,30 @@ export function Plant3DModules({
         {/* Raw flue-gas inlet nozzle & duct flange */}
         <mesh position={[-1.25, 1.45, 0]} rotation={[0, 0, Math.PI / 2]}>
           <cylinderGeometry args={[0.14, 0.18, 0.34, 14]} />
-          <meshStandardMaterial color={pickColor(palette.borderStrong, u100TempC)} metalness={0.6} roughness={0.35} />
+          <PbrStandardMaterial
+            preset="brushedSteel"
+            pbr={pbr.steelVessel}
+            quality={graphicsQuality}
+            theme={theme}
+            tintColor="#cbd5e1"
+            fallbackColor={palette.borderStrong}
+            thermalColor={u100Hex}
+            metalness={0.6}
+          />
         </mesh>
         {/* Ceramic baghouse filter housing + conical ash hopper */}
         <mesh position={[-0.65, 1.12, 0]}>
           <boxGeometry args={[0.95, 1.45, 1.35]} />
-          <meshStandardMaterial
-            color={pickColor(palette.bgSurface1, u100TempC)}
-            metalness={0.4}
-            roughness={0.45}
+          <PbrStandardMaterial
+            preset="coldboxPanel"
+            pbr={pbr.enclosurePanel}
+            quality={graphicsQuality}
+            theme={theme}
+            tintColor="#cbd5e1"
+            fallbackColor={palette.bgSurface1}
+            thermalColor={u100Hex}
+            disableMaps={isXRay}
+            metalness={0.42}
             emissive={u100Hex ?? '#000000'}
             emissiveIntensity={isThermography ? resolveThermographyEmissiveIntensity(u100TempC) : 0}
             transparent={shellTransparent}
@@ -430,7 +545,16 @@ export function Plant3DModules({
         </mesh>
         <mesh position={[-0.65, 0.28, 0]} rotation={[Math.PI, 0, 0]}>
           <coneGeometry args={[0.42, 0.32, 4]} />
-          <meshStandardMaterial color={pickColor(palette.bgSurface2, 95)} metalness={0.5} roughness={0.45} />
+          <PbrStandardMaterial
+            preset="brushedSteel"
+            pbr={pbr.steelVessel}
+            quality={graphicsQuality}
+            theme={theme}
+            tintColor="#94a3b8"
+            fallbackColor={palette.bgSurface2}
+            thermalColor={isThermography ? temperatureToThermalHex(95) : null}
+            metalness={0.5}
+          />
         </mesh>
         {/* Internal ceramic candle filters (revealed in X-Ray) */}
         {[-0.85, -0.45].map((cx) =>
@@ -444,10 +568,16 @@ export function Plant3DModules({
         {/* Caustic FGD Scrubber with demister dome & ZnO/DeOxo Guard Column */}
         <mesh position={[0.45, 1.1, -0.25]}>
           <cylinderGeometry args={[0.36, 0.36, 1.65, 20]} />
-          <meshStandardMaterial
-            color={pickColor(palette.accentThermal, 90)}
-            metalness={0.35}
-            roughness={0.4}
+          <PbrStandardMaterial
+            preset="brushedSteel"
+            pbr={pbr.steelVessel}
+            quality={graphicsQuality}
+            theme={theme}
+            tintColor={palette.accentThermal}
+            fallbackColor={palette.accentThermal}
+            thermalColor={isThermography ? temperatureToThermalHex(90) : null}
+            disableMaps={isXRay}
+            metalness={0.4}
             emissive={isThermography ? temperatureToThermalHex(90) : '#000000'}
             emissiveIntensity={isThermography ? resolveThermographyEmissiveIntensity(90) : 0}
             transparent={shellTransparent}
@@ -457,11 +587,29 @@ export function Plant3DModules({
         </mesh>
         <mesh position={[0.45, 1.92, -0.25]}>
           <sphereGeometry args={[0.35, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
-          <meshStandardMaterial color={pickColor(palette.accentThermal, 90)} metalness={0.45} roughness={0.35} />
+          <PbrStandardMaterial
+            preset="brushedSteel"
+            pbr={pbr.steelVessel}
+            quality={graphicsQuality}
+            theme={theme}
+            tintColor={palette.accentThermal}
+            fallbackColor={palette.accentThermal}
+            thermalColor={isThermography ? temperatureToThermalHex(90) : null}
+            metalness={0.48}
+          />
         </mesh>
         <mesh position={[0.45, 1.0, 0.52]}>
           <cylinderGeometry args={[0.24, 0.24, 1.35, 16]} />
-          <meshStandardMaterial color={pickColor(palette.borderStrong, 125)} metalness={0.5} roughness={0.35} />
+          <PbrStandardMaterial
+            preset="brushedSteel"
+            pbr={pbr.steelVessel}
+            quality={graphicsQuality}
+            theme={theme}
+            tintColor="#cbd5e1"
+            fallbackColor={palette.borderStrong}
+            thermalColor={isThermography ? temperatureToThermalHex(125) : null}
+            metalness={0.52}
+          />
         </mesh>
       </group>
 
@@ -476,6 +624,9 @@ export function Plant3DModules({
           layout={u200}
           accentColor={palette[u200.accentKey]}
           palette={palette}
+          pbr={pbr}
+          graphicsQuality={graphicsQuality}
+          theme={theme}
           isXRay={isXRay}
           isSelected={isHighlighted(u200.id)}
           isHovered={hoveredId === u200.id}
@@ -484,10 +635,16 @@ export function Plant3DModules({
         {/* Absorber Tower + hemispherical head */}
         <mesh position={[-0.6, 1.28, -0.15]}>
           <cylinderGeometry args={[0.44, 0.44, 2.15, 24]} />
-          <meshStandardMaterial
-            color={pickColor(palette.accentPrimary, 85)}
-            metalness={0.35}
-            roughness={0.35}
+          <PbrStandardMaterial
+            preset="brushedSteel"
+            pbr={pbr.steelVessel}
+            quality={graphicsQuality}
+            theme={theme}
+            tintColor={palette.accentPrimary}
+            fallbackColor={palette.accentPrimary}
+            thermalColor={isThermography ? temperatureToThermalHex(85) : null}
+            disableMaps={isXRay}
+            metalness={0.4}
             emissive={isThermography ? temperatureToThermalHex(85) : '#000000'}
             emissiveIntensity={isThermography ? resolveThermographyEmissiveIntensity(85) : 0}
             transparent={shellTransparent}
@@ -497,15 +654,30 @@ export function Plant3DModules({
         </mesh>
         <mesh position={[-0.6, 2.35, -0.15]}>
           <sphereGeometry args={[0.43, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
-          <meshStandardMaterial color={pickColor(palette.accentPrimary, 85)} metalness={0.45} roughness={0.32} />
+          <PbrStandardMaterial
+            preset="brushedSteel"
+            pbr={pbr.steelVessel}
+            quality={graphicsQuality}
+            theme={theme}
+            tintColor={palette.accentPrimary}
+            fallbackColor={palette.accentPrimary}
+            thermalColor={isThermography ? temperatureToThermalHex(85) : null}
+            metalness={0.48}
+          />
         </mesh>
         {/* Desorber / Stripper Tower + hemispherical head */}
         <mesh position={[0.55, 1.22, -0.15]}>
           <cylinderGeometry args={[0.38, 0.38, 1.98, 24]} />
-          <meshStandardMaterial
-            color={pickColor(palette.accentPrimary, 125)}
-            metalness={0.4}
-            roughness={0.35}
+          <PbrStandardMaterial
+            preset="brushedSteel"
+            pbr={pbr.steelVessel}
+            quality={graphicsQuality}
+            theme={theme}
+            tintColor={palette.accentPrimary}
+            fallbackColor={palette.accentPrimary}
+            thermalColor={isThermography ? temperatureToThermalHex(125) : null}
+            disableMaps={isXRay}
+            metalness={0.44}
             emissive={isThermography ? temperatureToThermalHex(125) : '#000000'}
             emissiveIntensity={isThermography ? resolveThermographyEmissiveIntensity(125) : 0}
             transparent={shellTransparent}
@@ -515,12 +687,30 @@ export function Plant3DModules({
         </mesh>
         <mesh position={[0.55, 2.21, -0.15]}>
           <sphereGeometry args={[0.37, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
-          <meshStandardMaterial color={pickColor(palette.accentPrimary, 125)} metalness={0.45} roughness={0.32} />
+          <PbrStandardMaterial
+            preset="brushedSteel"
+            pbr={pbr.steelVessel}
+            quality={graphicsQuality}
+            theme={theme}
+            tintColor={palette.accentPrimary}
+            fallbackColor={palette.accentPrimary}
+            thermalColor={isThermography ? temperatureToThermalHex(125) : null}
+            metalness={0.48}
+          />
         </mesh>
         {/* Lean/Rich amine cross-connect header */}
         <mesh position={[-0.02, 0.8, -0.15]} rotation={[0, 0, Math.PI / 2]}>
           <cylinderGeometry args={[0.055, 0.055, 0.9, 10]} />
-          <meshStandardMaterial color={pickColor(palette.borderStrong, 105)} metalness={0.65} roughness={0.3} />
+          <PbrStandardMaterial
+            preset="brushedSteel"
+            pbr={pbr.steelTrim}
+            quality={graphicsQuality}
+            theme={theme}
+            tintColor="#cbd5e1"
+            fallbackColor={palette.borderStrong}
+            thermalColor={isThermography ? temperatureToThermalHex(105) : null}
+            metalness={0.65}
+          />
         </mesh>
         {/* Internal Packing Trays (highlighted in X-Ray) */}
         {[0.7, 1.15, 1.6, 2.0].map((py) => (
@@ -538,15 +728,42 @@ export function Plant3DModules({
         {/* Reboiler Drum + flange end caps */}
         <mesh position={[0.55, 0.45, 0.65]} rotation={[0, 0, Math.PI / 2]}>
           <cylinderGeometry args={[0.22, 0.22, 0.9, 16]} />
-          <meshStandardMaterial color={pickColor(palette.accentHeat, 140)} metalness={0.45} roughness={0.35} />
+          <PbrStandardMaterial
+            preset="brushedSteel"
+            pbr={pbr.steelVessel}
+            quality={graphicsQuality}
+            theme={theme}
+            tintColor={palette.accentHeat}
+            fallbackColor={palette.accentHeat}
+            thermalColor={isThermography ? temperatureToThermalHex(140) : null}
+            metalness={0.48}
+          />
         </mesh>
         <mesh position={[0.1, 0.45, 0.65]} rotation={[0, 0, Math.PI / 2]}>
           <cylinderGeometry args={[0.26, 0.26, 0.05, 16]} />
-          <meshStandardMaterial color={palette.borderStrong} metalness={0.7} roughness={0.3} />
+          <PbrStandardMaterial
+            preset="brushedSteel"
+            pbr={pbr.steelTrim}
+            quality={graphicsQuality}
+            theme={theme}
+            tintColor="#e2e8f0"
+            fallbackColor={palette.borderStrong}
+            disableMaps={isThermography}
+            metalness={0.7}
+          />
         </mesh>
         <mesh position={[1.0, 0.45, 0.65]} rotation={[0, 0, Math.PI / 2]}>
           <cylinderGeometry args={[0.26, 0.26, 0.05, 16]} />
-          <meshStandardMaterial color={palette.borderStrong} metalness={0.7} roughness={0.3} />
+          <PbrStandardMaterial
+            preset="brushedSteel"
+            pbr={pbr.steelTrim}
+            quality={graphicsQuality}
+            theme={theme}
+            tintColor="#e2e8f0"
+            fallbackColor={palette.borderStrong}
+            disableMaps={isThermography}
+            metalness={0.7}
+          />
         </mesh>
       </group>
 
@@ -561,6 +778,9 @@ export function Plant3DModules({
           layout={u300}
           accentColor={palette[u300.accentKey]}
           palette={palette}
+          pbr={pbr}
+          graphicsQuality={graphicsQuality}
+          theme={theme}
           isXRay={isXRay}
           isSelected={isHighlighted(u300.id)}
           isHovered={hoveredId === u300.id}
@@ -569,10 +789,16 @@ export function Plant3DModules({
         {/* PEM Electrolyzer Outer Enclosure */}
         <mesh position={[-0.45, 0.9, 0]}>
           <boxGeometry args={[1.45, 1.25, 1.35]} />
-          <meshStandardMaterial
-            color={pickColor(palette.bgSurface1, u300TempC)}
+          <PbrStandardMaterial
+            preset="coldboxPanel"
+            pbr={pbr.enclosurePanel}
+            quality={graphicsQuality}
+            theme={theme}
+            tintColor="#cbd5e1"
+            fallbackColor={palette.bgSurface1}
+            thermalColor={u300Hex}
+            disableMaps={isXRay}
             metalness={0.45}
-            roughness={0.4}
             emissive={u300Hex ?? '#000000'}
             emissiveIntensity={isThermography ? resolveThermographyEmissiveIntensity(u300TempC) : 0}
             transparent={shellTransparent}
@@ -583,11 +809,29 @@ export function Plant3DModules({
         {/* DC Power Rectifier Cabinet & Busbars */}
         <mesh position={[-1.28, 0.95, 0]}>
           <boxGeometry args={[0.32, 1.32, 1.05]} />
-          <meshStandardMaterial color={pickColor(palette.bgSurface2, 55)} metalness={0.5} roughness={0.4} />
+          <PbrStandardMaterial
+            preset="coldboxPanel"
+            pbr={pbr.enclosurePanel}
+            quality={graphicsQuality}
+            theme={theme}
+            tintColor="#94a3b8"
+            fallbackColor={palette.bgSurface2}
+            thermalColor={isThermography ? temperatureToThermalHex(55) : null}
+            metalness={0.48}
+          />
         </mesh>
         <mesh position={[-0.45, 1.6, 0.28]} rotation={[0, 0, Math.PI / 2]}>
           <cylinderGeometry args={[0.045, 0.045, 1.35, 10]} />
-          <meshStandardMaterial color={pickColor(palette.accentHydrogen, u300TempC)} metalness={0.65} roughness={0.28} />
+          <PbrStandardMaterial
+            preset="brushedSteel"
+            pbr={pbr.steelTrim}
+            quality={graphicsQuality}
+            theme={theme}
+            tintColor={palette.accentHydrogen}
+            fallbackColor={palette.accentHydrogen}
+            thermalColor={u300Hex}
+            metalness={0.65}
+          />
         </mesh>
         {/* Internal PEM Bipolar Cell Plates */}
         {[-0.95, -0.75, -0.55, -0.35, -0.15, 0.05].map((px) => (
@@ -631,7 +875,16 @@ export function Plant3DModules({
         {/* Feedwater Circulation Pump Skid */}
         <mesh position={[0.92, 0.36, -0.55]} rotation={[0, 0, Math.PI / 2]}>
           <cylinderGeometry args={[0.16, 0.16, 0.42, 14]} />
-          <meshStandardMaterial color={pickColor(palette.borderStrong, 45)} metalness={0.65} roughness={0.3} />
+          <PbrStandardMaterial
+            preset="brushedSteel"
+            pbr={pbr.steelTrim}
+            quality={graphicsQuality}
+            theme={theme}
+            tintColor="#cbd5e1"
+            fallbackColor={palette.borderStrong}
+            thermalColor={isThermography ? temperatureToThermalHex(45) : null}
+            metalness={0.65}
+          />
         </mesh>
       </group>
 
@@ -646,6 +899,9 @@ export function Plant3DModules({
           layout={u400}
           accentColor={palette[u400.accentKey]}
           palette={palette}
+          pbr={pbr}
+          graphicsQuality={graphicsQuality}
+          theme={theme}
           isXRay={isXRay}
           isSelected={isHighlighted(u400.id)}
           isHovered={hoveredId === u400.id}
@@ -657,10 +913,16 @@ export function Plant3DModules({
             {/* Stage 1: U-400A RWGS Reactor + Domed Cap & Thermal Collar */}
             <mesh position={[-1.05, 1.25, 0]}>
               <cylinderGeometry args={[0.42, 0.42, 1.9, 24]} />
-              <meshStandardMaterial
-                color={isThermography ? u400RwgsHex : palette.accentThermal}
-                metalness={0.45}
-                roughness={0.35}
+              <PbrStandardMaterial
+                preset="brushedSteel"
+                pbr={pbr.steelVessel}
+                quality={graphicsQuality}
+                theme={theme}
+                tintColor={palette.accentThermal}
+                fallbackColor={palette.accentThermal}
+                thermalColor={isThermography ? u400RwgsHex : null}
+                disableMaps={isXRay}
+                metalness={0.48}
                 emissive={isThermography ? u400RwgsHex : '#000000'}
                 emissiveIntensity={
                   isThermography ? resolveThermographyEmissiveIntensity(u400RwgsTempC) : 0
@@ -672,10 +934,15 @@ export function Plant3DModules({
             </mesh>
             <mesh position={[-1.05, 2.2, 0]}>
               <sphereGeometry args={[0.41, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
-              <meshStandardMaterial
-                color={isThermography ? u400RwgsHex : palette.accentThermal}
-                metalness={0.5}
-                roughness={0.32}
+              <PbrStandardMaterial
+                preset="brushedSteel"
+                pbr={pbr.steelVessel}
+                quality={graphicsQuality}
+                theme={theme}
+                tintColor={palette.accentThermal}
+                fallbackColor={palette.accentThermal}
+                thermalColor={isThermography ? u400RwgsHex : null}
+                metalness={0.52}
               />
             </mesh>
             <mesh position={[-1.05, 1.25, 0]} rotation={[Math.PI / 2, 0, 0]}>
@@ -726,10 +993,16 @@ export function Plant3DModules({
             {/* Stage 2: U-400B Carbon Formation Reactor (CFR) + Thermal Zone Band */}
             <mesh position={[1.05, 1.28, 0]}>
               <cylinderGeometry args={[0.48, 0.44, 1.96, 24]} />
-              <meshStandardMaterial
-                color={u400Hex ?? palette.accentSyngas}
-                metalness={0.45}
-                roughness={0.35}
+              <PbrStandardMaterial
+                preset="brushedSteel"
+                pbr={pbr.steelVessel}
+                quality={graphicsQuality}
+                theme={theme}
+                tintColor={palette.accentSyngas}
+                fallbackColor={palette.accentSyngas}
+                thermalColor={u400Hex}
+                disableMaps={isXRay}
+                metalness={0.48}
                 emissive={u400Hex ?? '#000000'}
                 emissiveIntensity={
                   isThermography ? resolveThermographyEmissiveIntensity(u400TempC) : 0
@@ -741,10 +1014,15 @@ export function Plant3DModules({
             </mesh>
             <mesh position={[1.05, 2.26, 0]}>
               <sphereGeometry args={[0.47, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
-              <meshStandardMaterial
-                color={u400Hex ?? palette.borderStrong}
+              <PbrStandardMaterial
+                preset="brushedSteel"
+                pbr={pbr.steelVessel}
+                quality={graphicsQuality}
+                theme={theme}
+                tintColor="#cbd5e1"
+                fallbackColor={palette.borderStrong}
+                thermalColor={u400Hex}
                 metalness={0.65}
-                roughness={0.3}
               />
             </mesh>
             <mesh position={[1.05, 1.32, 0]} rotation={[Math.PI / 2, 0, 0]}>
@@ -779,10 +1057,16 @@ export function Plant3DModules({
             {/* Single-stage Bosch pressure vessel + dome cap + thermal zone ring */}
             <mesh position={[0, 1.26, 0]}>
               <cylinderGeometry args={[0.72, 0.66, 1.98, 28]} />
-              <meshStandardMaterial
-                color={u400Hex ?? palette.accentPrimary}
-                metalness={0.45}
-                roughness={0.35}
+              <PbrStandardMaterial
+                preset="brushedSteel"
+                pbr={pbr.steelVessel}
+                quality={graphicsQuality}
+                theme={theme}
+                tintColor={palette.accentPrimary}
+                fallbackColor={palette.accentPrimary}
+                thermalColor={u400Hex}
+                disableMaps={isXRay}
+                metalness={0.48}
                 emissive={u400Hex ?? '#000000'}
                 emissiveIntensity={
                   isThermography ? resolveThermographyEmissiveIntensity(u400TempC) : 0
@@ -794,16 +1078,30 @@ export function Plant3DModules({
             </mesh>
             <mesh position={[0, 2.24, 0]}>
               <sphereGeometry args={[0.71, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
-              <meshStandardMaterial
-                color={u400Hex ?? palette.borderStrong}
+              <PbrStandardMaterial
+                preset="brushedSteel"
+                pbr={pbr.steelVessel}
+                quality={graphicsQuality}
+                theme={theme}
+                tintColor="#cbd5e1"
+                fallbackColor={palette.borderStrong}
+                thermalColor={u400Hex}
                 metalness={0.65}
-                roughness={0.3}
               />
             </mesh>
             {/* Top bypass header stub holding V-401 in single-stage mode */}
             <mesh position={[0, 2.45, 0]} rotation={[0, 0, Math.PI / 2]}>
               <cylinderGeometry args={[0.065, 0.065, 0.95, 12]} />
-              <meshStandardMaterial color={pickColor(palette.borderStrong, u400TempC * 0.7)} metalness={0.65} roughness={0.35} />
+              <PbrStandardMaterial
+                preset="brushedSteel"
+                pbr={pbr.steelTrim}
+                quality={graphicsQuality}
+                theme={theme}
+                tintColor="#cbd5e1"
+                fallbackColor={palette.borderStrong}
+                thermalColor={isThermography ? temperatureToThermalHex(u400TempC * 0.7) : null}
+                metalness={0.65}
+              />
             </mesh>
             {/* Thermal zone indicator band */}
             <mesh position={[0, 1.32, 0]} rotation={[Math.PI / 2, 0, 0]}>
@@ -849,6 +1147,9 @@ export function Plant3DModules({
           layout={u500}
           accentColor={palette[u500.accentKey]}
           palette={palette}
+          pbr={pbr}
+          graphicsQuality={graphicsQuality}
+          theme={theme}
           isXRay={isXRay}
           isSelected={isHighlighted(u500.id)}
           isHovered={hoveredId === u500.id}
@@ -857,10 +1158,16 @@ export function Plant3DModules({
         {/* Shell-and-tube Recuperator + flanged bonnets */}
         <mesh position={[-0.4, 1.15, -0.2]} rotation={[0, 0, Math.PI / 2]}>
           <cylinderGeometry args={[0.42, 0.42, 1.55, 22]} />
-          <meshStandardMaterial
-            color={u500Hex ?? palette.accentHeat}
-            metalness={0.45}
-            roughness={0.35}
+          <PbrStandardMaterial
+            preset="brushedSteel"
+            pbr={pbr.steelVessel}
+            quality={graphicsQuality}
+            theme={theme}
+            tintColor={palette.accentHeat}
+            fallbackColor={palette.accentHeat}
+            thermalColor={u500Hex}
+            disableMaps={isXRay}
+            metalness={0.48}
             emissive={u500Hex ?? '#000000'}
             emissiveIntensity={
               isThermography ? resolveThermographyEmissiveIntensity(u500TempC) : 0
@@ -873,7 +1180,16 @@ export function Plant3DModules({
         {[-1.18, 0.38].map((bx) => (
           <mesh key={bx} position={[bx, 1.15, -0.2]} rotation={[0, 0, Math.PI / 2]}>
             <cylinderGeometry args={[0.46, 0.46, 0.06, 20]} />
-            <meshStandardMaterial color={palette.borderStrong} metalness={0.75} roughness={0.28} />
+            <PbrStandardMaterial
+              preset="brushedSteel"
+              pbr={pbr.steelTrim}
+              quality={graphicsQuality}
+              theme={theme}
+              tintColor="#e2e8f0"
+              fallbackColor={palette.borderStrong}
+              disableMaps={isThermography}
+              metalness={0.75}
+            />
           </mesh>
         ))}
         {/* Internal Baffle Plates & Tube Bundle (visible in X-Ray) */}
@@ -943,6 +1259,9 @@ export function Plant3DModules({
           layout={u600}
           accentColor={palette[u600.accentKey]}
           palette={palette}
+          pbr={pbr}
+          graphicsQuality={graphicsQuality}
+          theme={theme}
           isXRay={isXRay}
           isSelected={isHighlighted(u600.id)}
           isHovered={hoveredId === u600.id}
@@ -951,10 +1270,16 @@ export function Plant3DModules({
         {/* Solid Carbon Silo Cylinder + Structural Support Legs + Roof Vent Filter */}
         <mesh position={[0.15, 1.72, 0]}>
           <cylinderGeometry args={[0.68, 0.68, 1.55, 24]} />
-          <meshStandardMaterial
-            color={u600Hex ?? palette.accentCarbon}
-            metalness={0.4}
-            roughness={0.45}
+          <PbrStandardMaterial
+            preset="brushedSteel"
+            pbr={pbr.steelVessel}
+            quality={graphicsQuality}
+            theme={theme}
+            tintColor={palette.accentCarbon}
+            fallbackColor={palette.accentCarbon}
+            thermalColor={u600Hex}
+            disableMaps={isXRay}
+            metalness={0.44}
             emissive={u600Hex ?? '#000000'}
             emissiveIntensity={
               isThermography ? resolveThermographyEmissiveIntensity(u600TempC) : 0
@@ -966,7 +1291,16 @@ export function Plant3DModules({
         </mesh>
         <mesh position={[0.15, 2.58, 0]}>
           <cylinderGeometry args={[0.18, 0.22, 0.22, 16]} />
-          <meshStandardMaterial color={palette.borderStrong} metalness={0.65} roughness={0.35} />
+          <PbrStandardMaterial
+            preset="brushedSteel"
+            pbr={pbr.steelTrim}
+            quality={graphicsQuality}
+            theme={theme}
+            tintColor="#cbd5e1"
+            fallbackColor={palette.borderStrong}
+            disableMaps={isThermography}
+            metalness={0.65}
+          />
         </mesh>
         {[
           [-0.36, -0.36],
@@ -976,16 +1310,31 @@ export function Plant3DModules({
         ].map(([lx, lz], idx) => (
           <mesh key={idx} position={[lx, 0.52, lz]}>
             <cylinderGeometry args={[0.045, 0.055, 0.72, 8]} />
-            <meshStandardMaterial color={palette.borderStrong} metalness={0.65} roughness={0.35} />
+            <PbrStandardMaterial
+              preset="brushedSteel"
+              pbr={pbr.steelTrim}
+              quality={graphicsQuality}
+              theme={theme}
+              tintColor="#cbd5e1"
+              fallbackColor={palette.borderStrong}
+              disableMaps={isThermography}
+              metalness={0.65}
+            />
           </mesh>
         ))}
         {/* Silo Conical Hopper */}
         <mesh position={[0.15, 0.68, 0]} rotation={[Math.PI, 0, 0]}>
           <coneGeometry args={[0.68, 0.58, 24]} />
-          <meshStandardMaterial
-            color={u600Hex ?? palette.accentCarbon}
-            metalness={0.4}
-            roughness={0.45}
+          <PbrStandardMaterial
+            preset="brushedSteel"
+            pbr={pbr.steelVessel}
+            quality={graphicsQuality}
+            theme={theme}
+            tintColor={palette.accentCarbon}
+            fallbackColor={palette.accentCarbon}
+            thermalColor={u600Hex}
+            disableMaps={isXRay}
+            metalness={0.44}
             transparent={shellTransparent}
             opacity={shellOpacity}
             depthWrite={shellDepthWrite}
@@ -998,12 +1347,30 @@ export function Plant3DModules({
         </mesh>
         <mesh position={[-0.7, 1.05, 0]}>
           <cylinderGeometry args={[0.24, 0.24, 1.15, 16]} />
-          <meshStandardMaterial color={pickColor(palette.accentPrimary, 55)} metalness={0.5} roughness={0.35} />
+          <PbrStandardMaterial
+            preset="brushedSteel"
+            pbr={pbr.steelVessel}
+            quality={graphicsQuality}
+            theme={theme}
+            tintColor={palette.accentPrimary}
+            fallbackColor={palette.accentPrimary}
+            thermalColor={isThermography ? temperatureToThermalHex(55) : null}
+            metalness={0.5}
+          />
         </mesh>
         {/* Inlet cooled screw conveyor barrel & flange */}
         <mesh position={[-0.75, 1.1, 0]} rotation={[0, 0, Math.PI / 2]}>
           <cylinderGeometry args={[0.12, 0.12, 0.7, 14]} />
-          <meshStandardMaterial color={pickColor(palette.borderStrong, 75)} metalness={0.65} roughness={0.35} />
+          <PbrStandardMaterial
+            preset="brushedSteel"
+            pbr={pbr.steelTrim}
+            quality={graphicsQuality}
+            theme={theme}
+            tintColor="#cbd5e1"
+            fallbackColor={palette.borderStrong}
+            thermalColor={isThermography ? temperatureToThermalHex(75) : null}
+            metalness={0.65}
+          />
         </mesh>
       </group>
     </group>

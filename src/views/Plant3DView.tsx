@@ -11,6 +11,7 @@ import { ChemText } from '../components/common/ChemText';
 import { MetricCard } from '../components/common/MetricCard';
 import { FullscreenViewportStage } from '../components/shared/FullscreenViewportStage';
 import { GlassSideDrawer } from '../components/shared/GlassSideDrawer';
+import { SHARED_CANVAS_GL_CONFIG } from '../components/shared/pbrMaterials';
 import {
   normalizeFlightKey,
   shouldIgnoreFlightKeyEvent,
@@ -418,6 +419,7 @@ export function Plant3DView() {
                         aria-label={copy.stage.canvasAriaLabel}
                         dpr={qualityPreset.dpr}
                         shadows={qualityPreset.enableShadows}
+                        gl={SHARED_CANVAS_GL_CONFIG}
                         camera={{ position: [...CAMERA_PRESETS.overview.position], fov: 45 }}
                       >
                         <Plant3DScene
@@ -441,6 +443,7 @@ export function Plant3DView() {
                           isXRay={isXRay}
                           isThermography={isThermography}
                           graphicsQuality={graphicsQuality}
+                          theme={theme}
                           palette={palette}
                         />
                       </Canvas>

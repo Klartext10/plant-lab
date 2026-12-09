@@ -98,6 +98,13 @@ export interface LindePipeRoute3D {
   visibleInModes: readonly LindeProcessMode[];
 }
 
+export interface LindePipeFlange3D {
+  id: string;
+  position: Vec3Tuple;
+  axisDir: Vec3Tuple;
+  radius: number;
+}
+
 export const LINDE_CAMERA_PRESETS: Record<LindeCameraPresetId, CameraGoal> = {
   overview: {
     position: [0.4, 7.6, 12.6],
@@ -478,6 +485,7 @@ export function buildLindePipeRoutes3D(mode: LindeProcessMode): LindePipeRoute3D
       visibleInModes: ['simple-linde', 'double-linde'],
       points: [
         [2.65, 1.1, 0.05],
+        [3.08, 1.1, 0.05],
         [3.9, 1.1, 0.9],
         [4.3, 1.1, 1.08],
       ],
@@ -498,6 +506,56 @@ export function buildLindePipeRoutes3D(mode: LindeProcessMode): LindePipeRoute3D
   ];
 
   return routes.filter((route) => route.visibleInModes.includes(mode));
+}
+
+function normalizeLindeDirection(a: Vec3Tuple, b: Vec3Tuple): Vec3Tuple {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const dz = b[2] - a[2];
+  const len = Math.hypot(dx, dy, dz);
+  if (len <= 1e-6) return [1, 0, 0];
+  return [dx / len, dy / len, dz / len];
+}
+
+export function buildLindePipeFlanges3D(routes: readonly LindePipeRoute3D[]): LindePipeFlange3D[] {
+  const flanges: LindePipeFlange3D[] = [];
+
+  for (const route of routes) {
+    if (route.points.length < 2) continue;
+    const first = route.points[0];
+    const second = route.points[1];
+    const last = route.points[route.points.length - 1];
+    const prev = route.points[route.points.length - 2];
+
+    const startDir = normalizeLindeDirection(first, second);
+    const endDir = normalizeLindeDirection(prev, last);
+    const inset = 0.03;
+
+    flanges.push(
+      {
+        id: `${route.id}-flange-start`,
+        position: [
+          first[0] + startDir[0] * inset,
+          first[1] + startDir[1] * inset,
+          first[2] + startDir[2] * inset,
+        ],
+        axisDir: startDir,
+        radius: route.radius * 1.68,
+      },
+      {
+        id: `${route.id}-flange-end`,
+        position: [
+          last[0] - endDir[0] * inset,
+          last[1] - endDir[1] * inset,
+          last[2] - endDir[2] * inset,
+        ],
+        axisDir: endDir,
+        radius: route.radius * 1.68,
+      },
+    );
+  }
+
+  return flanges;
 }
 
 export interface LindeStreamVisualParams {

@@ -1,12 +1,14 @@
-import { useThree } from '@react-three/fiber';
-import { useEffect, useMemo } from 'react';
-import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { useMemo } from 'react';
 import type { LindeModuleId, LindeStreamId } from '../../domain/lindePlantModel';
 import type { ThemeMode } from '../../domain/types';
 import type { LindeOperatingScenarioId, LindeProcessMode } from '../../utils/lindePhysics';
 import type { Plant3DThemePalette } from '../plant3d/themePalette3d';
 import { FreeFlyCameraRig } from '../shared/FreeFlyCameraRig';
+import {
+  PbrStandardMaterial,
+  PlantStudioEnvironment,
+} from '../shared/PlantStudioEnvironment';
+import { useSharedPlantPbrTextures } from '../shared/pbrMaterials';
 import type { CameraGoal } from '../shared/viewportMath';
 import { Linde3DModules } from './Linde3DModules';
 import { Linde3DStreams } from './Linde3DStreams';
@@ -23,43 +25,6 @@ import {
   type LindeValveRuntimeStatus,
 } from './linde3dLayout';
 import { lindeTempToThermalHex, resolveLindeCompressorTempC } from './lindeThermography3d';
-
-function LindeProceduralEnvironment() {
-  const { gl, scene } = useThree();
-
-  useEffect(() => {
-    if (!gl || !scene) return;
-    let disposed = false;
-    const prevEnv = scene.environment;
-    let pmrem: THREE.PMREMGenerator | null = null;
-    let roomEnv: RoomEnvironment | null = null;
-    let envRT: THREE.WebGLRenderTarget | null = null;
-
-    try {
-      pmrem = new THREE.PMREMGenerator(gl);
-      roomEnv = new RoomEnvironment();
-      envRT = pmrem.fromScene(roomEnv, 0.04);
-      if (!disposed) {
-        scene.environment = envRT.texture;
-        if ('environmentIntensity' in scene) {
-          (scene as THREE.Scene & { environmentIntensity: number }).environmentIntensity = 0.72;
-        }
-      }
-    } catch {
-      // Ignore PMREM init failures in headless/mocked contexts
-    }
-
-    return () => {
-      disposed = true;
-      scene.environment = prevEnv;
-      envRT?.dispose();
-      roomEnv?.dispose();
-      pmrem?.dispose();
-    };
-  }, [gl, scene]);
-
-  return null;
-}
 
 export interface Linde3DSceneProps {
   mode: LindeProcessMode;
@@ -114,23 +79,15 @@ export function Linde3DScene({
 }: Linde3DSceneProps) {
   const qualityPreset = GRAPHICS_QUALITY_PRESETS[graphicsQuality];
   const matPalette = useMemo(() => resolveLindeMaterialPalette(theme), [theme]);
+  const pbr = useSharedPlantPbrTextures(graphicsQuality);
   const isBlowdown = operatingScenario === 'blowdown';
   const compTemp = resolveLindeCompressorTempC(highPressureBar, isBlowdown);
 
   return (
     <>
       <color attach="background" args={[palette.bgCanvas]} />
-      <LindeProceduralEnvironment />
+      <PlantStudioEnvironment quality={graphicsQuality} theme={theme} />
 
-      {/* Balanced Industrial Studio Lighting + Key & Fill Directional Lights */}
-      <ambientLight intensity={0.82} />
-      <hemisphereLight args={['#f8fafc', '#334155', 0.92]} />
-      <directionalLight position={[11, 15, 10]} intensity={1.75} color="#ffffff" />
-      <directionalLight
-        position={[-10, 8, -8]}
-        intensity={qualityPreset.enableSecondaryLights ? 0.9 : 0.6}
-        color="#bae6fd"
-      />
       <pointLight
         position={[2.0, 3.8, 0.5]}
         intensity={isBlowdown ? 0.45 : 1.05}
@@ -142,14 +99,28 @@ export function Linde3DScene({
         color={isThermography ? lindeTempToThermalHex(compTemp) : palette.accentThermal}
       />
 
-      {/* Concrete / Steel Plant Pad & Perimeter Curb */}
+      {/* Concrete / Steel Treadplate Plant Pad & Brushed Perimeter Curb */}
       <mesh position={[0.0, -0.05, 0.5]} receiveShadow={qualityPreset.enableShadows}>
         <boxGeometry args={[17.2, 0.1, 8.8]} />
-        <meshStandardMaterial color={matPalette.padBase} metalness={0.18} roughness={0.78} />
+        <PbrStandardMaterial
+          preset="darkTreadplate"
+          pbr={pbr.floorTreadplate}
+          quality={graphicsQuality}
+          theme={theme}
+          fallbackColor={matPalette.padBase}
+        />
       </mesh>
       <mesh position={[0.0, -0.08, 0.5]}>
         <boxGeometry args={[17.4, 0.06, 9.0]} />
-        <meshStandardMaterial color={matPalette.padCurb} metalness={0.3} roughness={0.6} />
+        <PbrStandardMaterial
+          preset="brushedSteel"
+          pbr={pbr.steelTrim}
+          quality={graphicsQuality}
+          theme={theme}
+          tintColor={matPalette.padCurb}
+          fallbackColor={matPalette.padCurb}
+          metalness={0.48}
+        />
       </mesh>
       <gridHelper
         args={[24, 24, palette.borderStrong, palette.borderSubtle]}
@@ -176,6 +147,7 @@ export function Linde3DScene({
         onSelectModule={onSelectModule}
         isXRay={isXRay}
         isThermography={isThermography}
+        graphicsQuality={graphicsQuality}
         theme={theme}
         palette={palette}
       />
@@ -184,6 +156,9 @@ export function Linde3DScene({
         valveStates={valveStates}
         selectedValveId={selectedValveId}
         onSelectValve={onSelectValve}
+        graphicsQuality={graphicsQuality}
+        theme={theme}
+        isThermography={isThermography}
         palette={palette}
       />
 

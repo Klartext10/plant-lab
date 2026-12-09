@@ -1,7 +1,10 @@
 import type { ThreeEvent } from '@react-three/fiber';
 import { useCallback, useEffect, useState } from 'react';
-import type { ValveState } from '../../domain/types';
+import type { ThemeMode, ValveState } from '../../domain/types';
 import type { Plant3DThemePalette } from '../plant3d/themePalette3d';
+import { PbrStandardMaterial } from '../shared/PlantStudioEnvironment';
+import { useSharedPlantPbrTextures } from '../shared/pbrMaterials';
+import type { GraphicsQuality } from '../shared/viewportMath';
 import {
   LINDE_VALVES_3D,
   type LindeValve3DId,
@@ -12,6 +15,9 @@ export interface Linde3DValvesProps {
   valveStates: Readonly<Record<LindeValve3DId, LindeValveRuntimeStatus>>;
   selectedValveId: LindeValve3DId | null;
   onSelectValve: (id: LindeValve3DId) => void;
+  graphicsQuality?: GraphicsQuality;
+  theme?: ThemeMode;
+  isThermography?: boolean;
   palette: Plant3DThemePalette;
 }
 
@@ -25,9 +31,13 @@ export function Linde3DValves({
   valveStates,
   selectedValveId,
   onSelectValve,
+  graphicsQuality = 'high',
+  theme = 'dark',
+  isThermography = false,
   palette,
 }: Linde3DValvesProps) {
   const [hoveredValveId, setHoveredValveId] = useState<LindeValve3DId | null>(null);
+  const pbr = useSharedPlantPbrTextures(graphicsQuality);
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
@@ -73,25 +83,57 @@ export function Linde3DValves({
             <group rotation={spec.rotation}>
               <mesh>
                 <cylinderGeometry args={[0.105, 0.105, 0.24, 14]} />
-                <meshStandardMaterial
-                  color={isSelected ? palette.accentPrimary : palette.bgSurface3}
-                  metalness={0.72}
-                  roughness={0.28}
+                <PbrStandardMaterial
+                  preset="brushedSteel"
+                  pbr={pbr.steelTrim}
+                  quality={graphicsQuality}
+                  theme={theme}
+                  tintColor={isSelected ? palette.accentPrimary : '#cbd5e1'}
+                  fallbackColor={isSelected ? palette.accentPrimary : '#94a3b8'}
+                  disableMaps={isThermography}
+                  metalness={0.68}
                 />
               </mesh>
               <mesh position={[0, -0.11, 0]}>
                 <cylinderGeometry args={[0.145, 0.145, 0.04, 14]} />
-                <meshStandardMaterial color={palette.borderStrong} metalness={0.75} roughness={0.28} />
+                <PbrStandardMaterial
+                  preset="brushedSteel"
+                  pbr={pbr.steelTrim}
+                  quality={graphicsQuality}
+                  theme={theme}
+                  tintColor="#e2e8f0"
+                  fallbackColor="#cbd5e1"
+                  disableMaps={isThermography}
+                  metalness={0.72}
+                />
               </mesh>
               <mesh position={[0, 0.11, 0]}>
                 <cylinderGeometry args={[0.145, 0.145, 0.04, 14]} />
-                <meshStandardMaterial color={palette.borderStrong} metalness={0.75} roughness={0.28} />
+                <PbrStandardMaterial
+                  preset="brushedSteel"
+                  pbr={pbr.steelTrim}
+                  quality={graphicsQuality}
+                  theme={theme}
+                  tintColor="#e2e8f0"
+                  fallbackColor="#cbd5e1"
+                  disableMaps={isThermography}
+                  metalness={0.72}
+                />
               </mesh>
             </group>
 
             <mesh position={[0, 0.14, 0]}>
               <cylinderGeometry args={[0.048, 0.062, 0.2, 12]} />
-              <meshStandardMaterial color={palette.borderStrong} metalness={0.7} roughness={0.32} />
+              <PbrStandardMaterial
+                preset="brushedSteel"
+                pbr={pbr.steelTrim}
+                quality={graphicsQuality}
+                theme={theme}
+                tintColor="#cbd5e1"
+                fallbackColor="#94a3b8"
+                disableMaps={isThermography}
+                metalness={0.68}
+              />
             </mesh>
 
             <mesh position={[0, 0.18, 0]} rotation={[Math.PI / 2, 0, 0]}>
@@ -111,7 +153,29 @@ export function Linde3DValves({
                 </mesh>
                 <mesh>
                   <boxGeometry args={[0.22, 0.018, 0.022]} />
-                  <meshStandardMaterial color={palette.borderStrong} metalness={0.6} roughness={0.35} />
+                  <PbrStandardMaterial
+                    preset="brushedSteel"
+                    pbr={pbr.steelTrim}
+                    quality={graphicsQuality}
+                    theme={theme}
+                    tintColor="#e2e8f0"
+                    fallbackColor="#cbd5e1"
+                    disableMaps={isThermography}
+                    metalness={0.65}
+                  />
+                </mesh>
+                <mesh rotation={[0, Math.PI / 2, 0]}>
+                  <boxGeometry args={[0.22, 0.018, 0.022]} />
+                  <PbrStandardMaterial
+                    preset="brushedSteel"
+                    pbr={pbr.steelTrim}
+                    quality={graphicsQuality}
+                    theme={theme}
+                    tintColor="#e2e8f0"
+                    fallbackColor="#cbd5e1"
+                    disableMaps={isThermography}
+                    metalness={0.65}
+                  />
                 </mesh>
               </group>
             )}
@@ -120,7 +184,16 @@ export function Linde3DValves({
               <group position={[0, 0.3, 0]}>
                 <mesh>
                   <cylinderGeometry args={[0.095, 0.085, 0.15, 16]} />
-                  <meshStandardMaterial color={palette.bgSurface2} metalness={0.55} roughness={0.35} />
+                  <PbrStandardMaterial
+                    preset="brushedSteel"
+                    pbr={pbr.steelTrim}
+                    quality={graphicsQuality}
+                    theme={theme}
+                    tintColor="#94a3b8"
+                    fallbackColor="#64748b"
+                    disableMaps={isThermography}
+                    metalness={0.58}
+                  />
                 </mesh>
                 <mesh position={[0, 0.09, 0]}>
                   <cylinderGeometry args={[0.105, 0.105, 0.035, 16]} />
@@ -137,7 +210,16 @@ export function Linde3DValves({
               <group position={[0, 0.32, 0]}>
                 <mesh>
                   <cylinderGeometry args={[0.08, 0.11, 0.28, 12]} />
-                  <meshStandardMaterial color={palette.bgSurface2} metalness={0.65} roughness={0.35} />
+                  <PbrStandardMaterial
+                    preset="brushedSteel"
+                    pbr={pbr.steelTrim}
+                    quality={graphicsQuality}
+                    theme={theme}
+                    tintColor="#94a3b8"
+                    fallbackColor="#64748b"
+                    disableMaps={isThermography}
+                    metalness={0.62}
+                  />
                 </mesh>
                 <mesh position={[0, 0.18, 0]}>
                   <coneGeometry args={[0.11, 0.14, 14]} />

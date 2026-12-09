@@ -3,9 +3,15 @@ import type {
   PlantModuleId,
   ReactorMode,
   StreamId,
+  ThemeMode,
   ThermoRegimeId,
   Valve3DId,
 } from '../../domain/types';
+import {
+  PbrStandardMaterial,
+  PlantStudioEnvironment,
+} from '../shared/PlantStudioEnvironment';
+import { useSharedPlantPbrTextures } from '../shared/pbrMaterials';
 import type { CameraGoal } from '../shared/viewportMath';
 import { Plant3DCameraRig } from './Plant3DCameraRig';
 import { Plant3DModules } from './Plant3DModules';
@@ -42,6 +48,7 @@ export interface Plant3DSceneProps {
   isXRay: boolean;
   isThermography?: boolean;
   graphicsQuality: GraphicsQuality;
+  theme?: ThemeMode;
   palette: Plant3DThemePalette;
 }
 
@@ -66,6 +73,7 @@ export function Plant3DScene({
   isXRay,
   isThermography = false,
   graphicsQuality,
+  theme = 'dark',
   palette,
 }: Plant3DSceneProps) {
   const thermal = useMemo(
@@ -73,6 +81,7 @@ export function Plant3DScene({
     [reactorTempC, regime, palette],
   );
   const qualityPreset = GRAPHICS_QUALITY_PRESETS[graphicsQuality];
+  const pbr = useSharedPlantPbrTextures(graphicsQuality);
 
   const pointLightColor = isThermography
     ? temperatureToThermalHex(reactorTempC)
@@ -84,24 +93,25 @@ export function Plant3DScene({
   return (
     <>
       <color attach="background" args={[palette.bgCanvas]} />
+      <PlantStudioEnvironment quality={graphicsQuality} theme={theme} />
 
-      {/* Procedural Industrial Studio Lighting (Zero External Requests) */}
-      <ambientLight intensity={0.62} />
-      <hemisphereLight args={[palette.textPrimary, palette.bgSurface2, 0.65]} />
-      <directionalLight position={[10, 14, 9]} intensity={1.35} color={palette.textPrimary} />
-      {qualityPreset.enableSecondaryLights && (
-        <directionalLight position={[-8, 6, -7]} intensity={0.45} color={palette.accentPrimary} />
-      )}
       <pointLight
         position={[2.1, 4.2, -2.1]}
         intensity={pointLightIntensity}
         color={pointLightColor}
       />
 
-      {/* Industrial Plant Concrete / Steel Pad & Grid */}
+      {/* Industrial Plant Concrete / Treadplate Steel Pad & Grid */}
       <mesh position={[0.2, -0.05, 0.1]} receiveShadow={qualityPreset.enableShadows}>
         <boxGeometry args={[15.8, 0.1, 9.8]} />
-        <meshStandardMaterial color={palette.bgSurface1} metalness={0.2} roughness={0.85} />
+        <PbrStandardMaterial
+          preset="darkTreadplate"
+          pbr={pbr.floorTreadplate}
+          quality={graphicsQuality}
+          theme={theme}
+          tintColor={theme === 'light' ? '#e2e8f0' : '#cbd5e1'}
+          fallbackColor={palette.bgSurface1}
+        />
       </mesh>
       <gridHelper
         args={[22, 22, palette.borderStrong, palette.borderSubtle]}
@@ -127,6 +137,8 @@ export function Plant3DScene({
         onSelectModule={onSelectModule}
         isXRay={isXRay}
         isThermography={isThermography}
+        graphicsQuality={graphicsQuality}
+        theme={theme}
         palette={palette}
       />
 
@@ -135,6 +147,9 @@ export function Plant3DScene({
         valveStates={valveStates}
         selectedValveId={selectedValveId}
         onSelectValve={onSelectValve}
+        graphicsQuality={graphicsQuality}
+        theme={theme}
+        isThermography={isThermography}
         palette={palette}
       />
 
