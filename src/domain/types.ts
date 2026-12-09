@@ -1,6 +1,12 @@
 export type Language = 'de' | 'en';
 export type ThemeMode = 'dark' | 'light';
-export type WorkbenchTabId = 'plant-explorer' | 'simulator' | 'thermodynamics' | 'comparison' | 'briefing';
+export type WorkbenchTabId =
+  | 'plant-explorer'
+  | 'plant-3d'
+  | 'simulator'
+  | 'thermodynamics'
+  | 'comparison'
+  | 'briefing';
 export type ReactorMode = 'single-stage' | 's-bosch';
 
 export type PlantModuleId =

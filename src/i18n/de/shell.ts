@@ -31,6 +31,11 @@ export const shellDe: ShellTranslations = {
         shortLabel: 'P&ID-Anlage',
         description: 'Interaktives Fließbild, 6 Module & s-Bosch-Topologie',
       },
+      'plant-3d': {
+        label: '3D-Simulation',
+        shortLabel: '3D-Anlage',
+        description: '3D-Containeranlage, X-Ray & Echtzeit-Strömung',
+      },
       simulator: {
         label: 'On-Plant-Simulator',
         shortLabel: 'Simulator',
@@ -91,6 +96,13 @@ export const shellDe: ShellTranslations = {
           'Interaktives Fließbild der modularen On-Plant-CO₂-Abscheidungs- und Bosch-Konversionsanlage (U-100 bis U-600) mit Live-Skalierung aus dem Simulator.',
         milestoneNote:
           'Arbeitsfläche bereit — das vollständige animierte 2D-Isometrie-/P&ID-SVG mit Modul-Inspektor folgt im Anlagen-Modul.',
+      },
+      'plant-3d': {
+        heading: '3D-Anlagenvisualisierung & Echtzeit-Simulation',
+        intro:
+          'Räumliche 3D-Darstellung der modularen On-Plant-CO₂-Abscheidungs- und Bosch-Konversionsanlage (U-100 bis U-600) mit gekoppelter Stoffstrom-Simulation.',
+        milestoneNote:
+          'Lazy-Route und WebGL-Lebenszyklus aktiv — 3D-Module, Kamera-Presets, X-Ray und Live-Strömung folgen schrittweise.',
       },
       simulator: {
         heading: 'On-Plant-Bilanz- & Dimensionsrechner',

@@ -39,9 +39,16 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     video: 'off',
-    ...(chromiumExecutable
-      ? { launchOptions: { executablePath: chromiumExecutable } }
-      : {}),
+    launchOptions: {
+      args: [
+        '--use-gl=angle',
+        '--use-angle=swiftshader',
+        '--enable-webgl',
+        '--enable-unsafe-swiftshader',
+        '--ignore-gpu-blocklist',
+      ],
+      ...(chromiumExecutable ? { executablePath: chromiumExecutable } : {}),
+    },
   },
   projects: [
     {

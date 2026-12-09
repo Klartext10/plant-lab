@@ -31,6 +31,11 @@ export const shellEn: ShellTranslations = {
         shortLabel: 'P&ID Plant',
         description: 'Interactive flowsheet, 6 modules & s-Bosch topology',
       },
+      'plant-3d': {
+        label: '3D Simulation',
+        shortLabel: '3D Plant',
+        description: '3D container plant, X-ray & real-time flows',
+      },
       simulator: {
         label: 'On-Plant Simulator',
         shortLabel: 'Simulator',
@@ -91,6 +96,13 @@ export const shellEn: ShellTranslations = {
           'Interactive flowsheet of the modular on-plant CO₂ capture and Bosch carbon-conversion system (U-100 to U-600), scaled live from the simulator.',
         milestoneNote:
           'Workbench view ready — full animated 2D isometric/P&ID SVG schematic and module inspector arrive in the Plant module.',
+      },
+      'plant-3d': {
+        heading: '3D Plant Visualization & Real-Time Simulation',
+        intro:
+          'Spatial 3D visualization of the modular on-plant CO₂ capture and Bosch conversion system (U-100 to U-600) coupled to real-time mass-flow simulation.',
+        milestoneNote:
+          'Lazy route and WebGL lifecycle active — 3D modules, camera presets, X-ray mode, and live flows follow incrementally.',
       },
       simulator: {
         heading: 'On-Plant Balance & Sizing Simulator',

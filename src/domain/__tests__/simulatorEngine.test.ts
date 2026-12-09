@@ -3,11 +3,21 @@ import {
   DEFAULT_SIMULATOR_INPUTS,
   GRID_MIX_PRESETS,
   INDUSTRY_PRESETS,
+  calculateBoschMassBalance,
   simulatePlant,
 } from '../simulatorEngine';
 
 describe('simulatorEngine — stoichiometry, energy, sizing, emissions & economics', () => {
   it('reproduces exact IUPAC 2021 stoichiometric mass balance per 1,000 kg CO₂', () => {
+    const balance = calculateBoschMassBalance(1000);
+    expect(balance.co2InKg).toBe(1000);
+    expect(balance.h2InKg).toBeCloseTo(91.6176, 2);
+    expect(balance.carbonOutKg).toBeCloseTo(272.9214, 2);
+    expect(balance.h2oOutKg).toBeCloseTo(818.6962, 2);
+    expect(balance.conservationDeltaKg).toBeLessThan(1e-9);
+    expect(() => calculateBoschMassBalance(0)).toThrow(RangeError);
+    expect(() => calculateBoschMassBalance(-50)).toThrow(RangeError);
+
     const out = simulatePlant(DEFAULT_SIMULATOR_INPUTS);
     expect(out.perTonneCo2Kg.co2In).toBe(1000);
     expect(out.perTonneCo2Kg.h2In).toBeCloseTo(91.6176, 2);

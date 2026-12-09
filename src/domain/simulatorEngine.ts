@@ -194,6 +194,34 @@ function clampRange(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
+export interface BoschMassBalance {
+  co2InKg: number;
+  h2InKg: number;
+  carbonOutKg: number;
+  h2oOutKg: number;
+  totalInKg: number;
+  totalOutKg: number;
+  conservationDeltaKg: number;
+}
+
+export function calculateBoschMassBalance(co2MassKg: number): BoschMassBalance {
+  const co2InKg = assertPositiveFinite(co2MassKg, 'co2MassKg');
+  const h2InKg = co2InKg * H2_PER_CO2_MASS;
+  const carbonOutKg = co2InKg * C_PER_CO2_MASS;
+  const h2oOutKg = co2InKg * H2O_PER_CO2_MASS;
+  const totalInKg = co2InKg + h2InKg;
+  const totalOutKg = carbonOutKg + h2oOutKg;
+  return {
+    co2InKg,
+    h2InKg,
+    carbonOutKg,
+    h2oOutKg,
+    totalInKg,
+    totalOutKg,
+    conservationDeltaKg: Math.abs(totalInKg - totalOutKg),
+  };
+}
+
 export function simulatePlant(inputs: SimulatorInputs): SimulationOutput {
   const co2InputTonnes = assertPositiveFinite(inputs.annualCo2Tonnes, 'annualCo2Tonnes');
   const electrolyzerKwhPerKgH2 = assertPositiveFinite(

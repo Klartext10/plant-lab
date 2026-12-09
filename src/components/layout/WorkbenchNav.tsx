@@ -1,5 +1,5 @@
 import { useRef, type KeyboardEvent } from 'react';
-import { BookOpen, Flame, Scale, SlidersHorizontal, Workflow } from 'lucide-react';
+import { BookOpen, Box, Flame, Scale, SlidersHorizontal, Workflow } from 'lucide-react';
 import type { WorkbenchTabId } from '../../domain/types';
 import { formatCurrencyEurPerTCo2, formatInteger } from '../../i18n/formatters';
 import { useSimulation } from '../../state/SimulationContext';
@@ -8,6 +8,7 @@ import { ChemText } from '../common/ChemText';
 
 const TAB_ORDER: readonly WorkbenchTabId[] = [
   'plant-explorer',
+  'plant-3d',
   'simulator',
   'thermodynamics',
   'comparison',
@@ -18,6 +19,8 @@ function TabIcon({ id }: { id: WorkbenchTabId }) {
   switch (id) {
     case 'plant-explorer':
       return <Workflow size={18} className="workbench-nav__tab-icon" aria-hidden="true" />;
+    case 'plant-3d':
+      return <Box size={18} className="workbench-nav__tab-icon" aria-hidden="true" />;
     case 'simulator':
       return <SlidersHorizontal size={18} className="workbench-nav__tab-icon" aria-hidden="true" />;
     case 'thermodynamics':

@@ -53,6 +53,31 @@ function resolveInitialTheme(): ThemeMode {
   return 'dark';
 }
 
+export function resolveInitialTab(pathname?: string, search?: string): WorkbenchTabId {
+  const rawPath = pathname ?? (typeof window !== 'undefined' ? window.location.pathname : '/');
+  const rawSearch = search ?? (typeof window !== 'undefined' ? window.location.search : '');
+
+  const normalizedPath = rawPath.trim().replace(/\/+$/, '').toLowerCase() || '/';
+  const tabParam = new URLSearchParams(rawSearch).get('tab')?.trim().toLowerCase();
+
+  if (tabParam === 'plant-3d' || tabParam === '3d-simulation') {
+    return 'plant-3d';
+  }
+  if (
+    tabParam === 'plant-explorer' ||
+    tabParam === 'simulator' ||
+    tabParam === 'thermodynamics' ||
+    tabParam === 'comparison' ||
+    tabParam === 'briefing'
+  ) {
+    return tabParam;
+  }
+  if (normalizedPath === '/3d-simulation' || normalizedPath === '/plant-3d') {
+    return 'plant-3d';
+  }
+  return 'plant-explorer';
+}
+
 export interface WorkbenchContextValue {
   activeTab: WorkbenchTabId;
   setActiveTab: (tab: WorkbenchTabId) => void;
@@ -67,7 +92,7 @@ export interface WorkbenchContextValue {
 const WorkbenchContext = createContext<WorkbenchContextValue | null>(null);
 
 export function WorkbenchProvider({ children }: { children: ReactNode }) {
-  const [activeTab, setActiveTab] = useState<WorkbenchTabId>('plant-explorer');
+  const [activeTab, setActiveTab] = useState<WorkbenchTabId>(() => resolveInitialTab());
   const [lang, setLang] = useState<Language>(() => resolveInitialLang());
   const [theme, setTheme] = useState<ThemeMode>(() => resolveInitialTheme());
 

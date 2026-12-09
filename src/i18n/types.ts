@@ -386,8 +386,68 @@ export interface ThermoMatrixBriefingTranslations {
   };
 }
 
+export interface Plant3DTranslations {
+  title: string;
+  subtitle: string;
+  badge: string;
+  loading: {
+    title: string;
+    description: string;
+  };
+  error: {
+    title: string;
+    body: string;
+    retryLabel: string;
+  };
+  stage: {
+    canvasAriaLabel: string;
+    webglReadyBadge: string;
+    readyTitle: string;
+    readyBody: string;
+    fallbackTitle: string;
+    fallbackBody: string;
+    disposalNote: string;
+  };
+  summary: {
+    title: string;
+    reactorModeLabel: string;
+    co2ThroughputLabel: string;
+    carbonYieldLabel: string;
+    h2oLoopLabel: string;
+    containersLabel: string;
+    nextMilestoneLabel: string;
+    nextMilestoneNote: string;
+  };
+  controls: {
+    reactorTopologyLabel: string;
+    cameraPresetsLabel: string;
+    xrayLabel: string;
+    xrayActiveLabel: string;
+    modulesBarLabel: string;
+    orbitHint: string;
+  };
+  camera: {
+    overview: string;
+    reactor: string;
+    electrolysis: string;
+    carbon: string;
+  };
+  inspector: {
+    closeLabel: string;
+    selectHint: string;
+    functionLabel: string;
+    operatingRangeLabel: string;
+    reactionLabel: string;
+    catalystsLabel: string;
+    engineeringNotesLabel: string;
+    sBoschStagesLabel: string;
+    selectedBadge: string;
+  };
+}
+
 export interface TranslationDictionary {
   shell: ShellTranslations;
   plantSimulator: PlantSimulatorTranslations;
   thermoMatrixBriefing: ThermoMatrixBriefingTranslations;
+  plant3d: Plant3DTranslations;
 }

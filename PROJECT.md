@@ -274,3 +274,94 @@ To ensure M2/M3 UI implementations and the parallel E2E Testing Track stay 100% 
   - `npm test` (`vitest run`)
   - `npm run build` (`tsc -b && vite build`)
   - `PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright npm run test:e2e` (`playwright test`)
+
+---
+
+## R2 Extension: Interactive 3D Plant Visualization & Real-Time Simulation
+
+> **Baseline Verified:** 19/19 Vitest unit tests, `tsc -b`, `eslint .`, and `npm run build` clean before R2 start.  
+> **Scope:** Add a lazy-loaded interactive 3D On-Plant Bosch modular plant & real-time coupled simulation view inside a dedicated left-sidebar tab (`'plant-3d'`), executed in **3 sequential milestones** with mandatory status pauses after `R2-M1` and `R2-M2`.
+
+### R2 Architecture & Verified Technical Constraints (From Step 0 Survey)
+1. **React 19 Compatible 3D Stack:**
+   - Install with `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install three @react-three/fiber @react-three/drei && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install -D @types/three`.
+   - Verified React `19.3.1` compatibility: `three@^0.187.0`, `@types/three@^0.187.0`, `@react-three/fiber@^9.8.2`, `@react-three/drei@^10.7.9` (zero peer conflicts; unused Drei transitive deps tree-shaken cleanly by Vite 8).
+   - *(Windows local user note: use `npm.cmd` in PowerShell if `npm.ps1` execution policy restricts scripts.)*
+2. **Lazy Route & Bundle Isolation (`/` Untouched):**
+   - `WorkbenchTabId` adds `'plant-3d'` at index 1 in `WorkbenchNav.tsx` (`Box` icon; DE `'3D-Simulation'` / `'3D-Anlage'`, EN `'3D Simulation'` / `'3D Plant'`).
+   - `WorkbenchContext.tsx` keeps `'plant-explorer'` as the default `/` view (`resolveInitialTab()` supports direct `/3d-simulation`, `/plant-3d`, or `?tab=plant-3d` without `localStorage` persistence or `location.hash` mutation).
+   - `App.tsx` loads `Plant3DView` exclusively via `React.lazy(() => import('./views/Plant3DView'))` wrapped in `<Suspense>` + class `Plant3DErrorBoundary`.
+   - **Vite 8 Splitting Rule:** Keep `vite.config.ts` free of `rolldownOptions.output.codeSplitting` matching `three|@react-three` (which injects `<link rel="modulepreload">` into `dist/index.html` and preloads 3D on `/`). Default `React.lazy` isolates Three/R3F/Drei into an async chunk with zero `modulepreload` on `/`; `build: { chunkSizeWarningLimit: 1100 }` may be set if desired to suppress >500 kB informational chunk warnings.
+3. **WebGL Lifecycle & Clean Unmount:**
+   - `AppShell` unmounts inactive views on tab exit (do NOT hide `<Canvas>` with `display: none`).
+   - `webglLifecycle.ts` provides `detectWebGLSupport()` (safe in `jsdom` / WebGL-disabled envs, rendering `data-testid="plant3d-webgl-fallback"` instead of crashing) and `createPlant3DDisposableRegistry()` to cancel `requestAnimationFrame` handles and `.dispose()` all imperative/`useMemo` `BufferGeometry`, `Material`, `Texture`, and `<primitive>` objects on unmount / React 19 `<StrictMode>` cleanup.
+   - `themePalette3d.ts` resolves CSS custom properties from `src/styles/tokens.css` (`getComputedStyle(document.documentElement)`) into valid hex colors for Three.js materials across `Dark` and `Light` themes (keeping `--accent-syngas` teal `#2dd4bf` / `#0f766e`, never purple/violet on dark).
+4. **Drei, Offline E2E & ESLint 10 Compiler Guards:**
+   - **Offline E2E Guard (`externalRequests === []`):** NEVER use `<Environment preset="...">` (fetches `raw.githack.com`) or fontless `<Text>` (fetches `cdn.jsdelivr.net`). Use procedural Three lights (`ambientLight`, `hemisphereLight`, `directionalLight`, `pointLight`) / `<Environment><Lightformer /></Environment>`, and React HTML overlays or `@fontsource` local `.woff` URLs.
+   - **React 19 `<Html>` Bug:** Never use Drei `<Html>` without `portal={portalRef as React.RefObject<HTMLElement>}` targeting a stable sibling `div` outside `<Canvas>` (otherwise unmount throws `removeChild`). Prefer clean React HUD/Inspector overlays + raycasted 3D meshes (`if (e.delta > 5) return;` so `OrbitControls` drags never trigger accidental clicks).
+   - **ESLint `react-hooks@7.1.1` & `react-refresh`:** Never mutate `useMemo` Three objects inside `useEffect` (use `useRef` or declarative JSX props); use Drei `<Line>` or `<threeLine>` instead of `<line>`; keep non-component constants/helpers/types in `.ts` files; use `import type` (`verbatimModuleSyntax`) and avoid `enum` (`erasableSyntaxOnly`).
+   - **Playwright WebGL Config (`playwright.config.ts`):** Pass Chromium args `['--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']` for crisp WebGL 2.0 software rendering without `ReadPixels` stall warnings.
+5. **Zero-Duplication Domain Coupling & Unicode Chemistry:**
+   - Reuse `PLANT_MODULES` (`U-100`..`U-600`), `buildPlantTopology(inputs, output)`, `simulatePlant`, `evaluateThermoPoint`, and `evaluateEquilibrium` directly.
+   - In `R2-M3`, add `reactorTempC` (`number`, default `580`, clamped `350–850`) + `setReactorTempC` on `SimulationContextValue` (outside `SimulatorInputs` so existing engine tests stay untouched) and sync `ThermodynamicsView` + `Plant3DView`.
+   - Enforce 100% DE/EN parity and strict Unicode chemistry (`CO₂`, `H₂`, `H₂O`, `CH₄`, `C(s)`, `ΔH°₂₉₈`; never ASCII `CO2`/`H2`/`H2O`) verified by `i18nParity.test.ts` and Playwright `assertChemicalTypography`.
+
+### R2 Feature Inventory
+
+| # | Feature | Description | Milestone | Source |
+|---|---|---|---|---|
+| `F8.1` | React 19 Three/R3F/Drei Package Setup & Lazy Chunk Isolation | Install `three`, `@types/three`, `@react-three/fiber@^9`, `@react-three/drei@^10` (`PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1`); verify Vite 8 lazy chunk excludes 3D from `/` entry & `modulepreload` | `R2-M1` | Follow-up 09-12 & Spec Miner 2 |
+| `F8.2` | Left Nav `'plant-3d'` Tab & Untouched Start Route | Add `'plant-3d'` tab (`3D-Simulation` / `3D Simulation`, `Box` icon) at index 1 of `WorkbenchNav` (desktop rail + `375px` mobile bar), keeping `/` on `'plant-explorer'` + `/3d-simulation` deep-link | `R2-M1` | Follow-up 09-12 & Survey 1 |
+| `F8.3` | Lazy `Plant3DView`, ErrorBoundary & Disposal Lifecycle | `React.lazy` + `<Suspense>` + `Plant3DErrorBoundary`, `detectWebGLSupport()` fallback (`jsdom`/no-GL), `createPlant3DDisposableRegistry()` + `themePalette3d.ts` + M1 WebGL/R3F stub + M1 unit tests | `R2-M1` | Follow-up 09-12 & Survey 1/2 |
+| `F8.4` | Interactive 3D Modular Bosch Plant (`6` Modules + `s-Bosch` Switch) | 3D modular skids/containers (`U-100`..`U-600`) with internal catalyst beds, tube bundles, heat-exchanger/condenser, silo & `1-stage` (`U-400`) ↔ `2-stage s-Bosch` (`U-400A` + `U-400K` + `U-400B`) geometry synced with `SimulationContext` | `R2-M2` | Follow-up 09-12 & Survey 3 |
+| `F8.5` | Camera Controls, Presets, X-Ray/Cutaway & Click Inspection | Bounded `OrbitControls`, 4 camera preset buttons (`Overview`, `Reactor`, `Electrolysis/Water`, `Carbon`), X-Ray translucent shell toggle, drag-safe 3D click + accessible module buttons highlighting selection & opening compact `plant3d-inspector` overlay | `R2-M2` | Follow-up 09-12 & Survey 2/3 |
+| `F8.6` | Real-Time Stoichiometry & Thermodynamics 3D Simulation | Shared `reactorTempC` (`350–850 °C`), edge simulation controls (`CO₂` `500–50,000 t/a`, `tempC`, Play/Pause, stream layer toggles), `InstancedMesh` pipe/particle flows scaled by `buildPlantTopology(inputs, output)`, thermal reactor tint + regime HUD + live mass/energy HUD | `R2-M3` | Follow-up 09-12 & Survey 3 |
+| `F8.7` | Full E2E Verification & Whole-Project Audit | `playwright.config.ts` SwiftShader WebGL args + extended `e2e/carbolith.spec.ts` covering `/` lazy isolation, all M2/M3 3D interactions, DE/EN, Dark/Light, chemical typography, `1440px`/`375px` overflow, 0 console/WebGL errors + whole-project audit | `R2-M3` | Follow-up 09-12 & Survey 2/3 |
+
+### R2 Milestones (Sequential with Mandatory Sentinel Pauses)
+
+| # | Name | Scope & Write Ownership | Dependencies | Status |
+|---|---|---|---|---|
+| `R2-M1` | Left Navigation + Lazy Route & Package Setup | `package.json`, `package-lock.json`, `vite.config.ts` (`chunkSizeWarningLimit: 1100`), `eslint.config.js`, `src/domain/types.ts`, `src/state/WorkbenchContext.tsx`, `src/components/layout/WorkbenchNav.tsx`, `src/App.tsx`, `src/i18n/types.ts`, `src/i18n/{de,en}.ts`, `src/i18n/{de,en}/shell.ts`, `src/i18n/{de,en}/plant3d.ts`, `src/components/plant3d/{Plant3DErrorBoundary.tsx,themePalette3d.ts,webglLifecycle.ts,plant3d.css}`, `src/views/Plant3DView.tsx`, `src/test/plant3dM1.test.tsx`, `playwright.config.ts` (SwiftShader args). **PAUSE & REPORT to Sentinel after PASS.** | Baseline R1 | `DONE` (23/23 Vitest, 10/10 E2E, Auditor CLEAN) |
+| `R2-M2` | Interactive 3D Plant Model + Camera / X-Ray / Click Inspection | Expand `src/i18n/{types.ts,{de,en}/plant3d.ts}`, `src/components/plant3d/{plant3dLayout.ts,Plant3DScene.tsx,Plant3DModules.tsx,Plant3DCameraRig.tsx,Plant3DInspector.tsx,plant3d.css}`, `src/views/Plant3DView.tsx`, `src/test/plant3dM2.test.tsx`. **PAUSE & REPORT to Sentinel after PASS.** | `R2-M1` + Sentinel go-ahead | `PLANNED` |
+| `R2-M3` | Real-Time Stoichiometry/Thermodynamics Simulation + Full E2E & Audit | `src/state/SimulationContext.tsx` (`reactorTempC`), `src/views/ThermodynamicsView.tsx` (sync `reactorTempC`), `src/i18n/{types.ts,{de,en}/plant3d.ts}`, `src/components/plant3d/{Plant3DStreams.tsx,Plant3DControls.tsx,Plant3DHud.tsx,Plant3DScene.tsx,Plant3DModules.tsx,plant3d.css}`, `src/views/Plant3DView.tsx`, `src/test/plant3dM3.test.tsx`, `e2e/carbolith.spec.ts`. Full DoD + whole-project audit -> **Victory Claim to Sentinel.** | `R2-M2` + Sentinel go-ahead | `PLANNED` |
+
+### R2 Interface & `data-testid` Contracts
+
+- **Tab & Navigation (`R2-M1`):**
+  - `WorkbenchTabId`: `'plant-explorer' | 'plant-3d' | 'simulator' | 'thermodynamics' | 'comparison' | 'briefing'`
+  - Sidebar/Mobile Tab: `data-testid="nav-plant-3d"`, `id="tab-plant-3d"`, `aria-controls="panel-plant-3d"`
+  - View Root & Canvas Stage: `data-testid="plant3d-view"`, `data-testid="plant3d-canvas-wrap"`, `data-testid="plant3d-canvas"`, `data-testid="plant3d-webgl-fallback"`
+- **3D Model, Camera, X-Ray & Inspector (`R2-M2`):**
+  - Reactor Mode Toggle: `data-testid="plant3d-reactor-single"`, `data-testid="plant3d-reactor-sbosch"` (`aria-pressed`, synced with `SimulationContext.reactorMode`)
+  - Camera Presets (`role="group"`): `data-testid="plant3d-cam-overview"`, `data-testid="plant3d-cam-reactor"`, `data-testid="plant3d-cam-electrolysis"`, `data-testid="plant3d-cam-carbon"` (`aria-pressed`)
+  - X-Ray / Cutaway Toggle: `data-testid="plant3d-xray-toggle"` (`aria-pressed`)
+  - Accessible Module Selectors (mirrors 3D mesh clicks): `data-testid="plant3d-unit-btn-<PlantModuleId>"` for all 6 IDs (`flue-gas-treatment`, `co2-capture`, `electrolyzer-water-loop`, `bosch-reactor`, `heat-exchanger-condenser`, `carbon-discharge`)
+  - Click Inspection Overlay: `data-testid="plant3d-inspector"`, `data-testid="plant3d-inspector-close"`
+- **Real-Time Simulation Controls & HUD (`R2-M3`):**
+  - `SimulationContextValue` adds `reactorTempC: number` (default `580`, clamped `[350, 850]`) & `setReactorTempC: (tempC: number) => void` (reset to `580` in `resetToDefault()`, outside `SimulatorInputs`).
+  - Edge Controls: `data-testid="plant3d-sim-controls"`, `data-testid="plant3d-input-co2"` (`500–50000`), `data-testid="plant3d-input-temp"` (`350–850`), `data-testid="plant3d-play-toggle"` (`aria-pressed`)
+  - Stream Layer Toggles: `data-testid="plant3d-layer-<StreamId>"` (`co2_pure`, `green_h2`, `syngas`, `h2o_recycle`, `solid_carbon`, plus `flue_gas` & `waste_heat`) (`aria-pressed`)
+  - Regime & Balance HUD: `data-testid="plant3d-regime-hud"`, `data-testid="plant3d-regime-badge"`, `data-testid="plant3d-balance-hud"`, `data-testid="plant3d-hud-co2"`, `data-testid="plant3d-hud-h2"`, `data-testid="plant3d-hud-carbon"`, `data-testid="plant3d-hud-h2o"`, `data-testid="plant3d-hud-power"`
+
+### R2 Additional Code Layout
+```text
+/home/antigravity/carbolith/src/
+├── views/Plant3DView.tsx
+├── i18n/{de,en}/plant3d.ts
+├── components/plant3d/
+│   ├── plant3d.css
+│   ├── themePalette3d.ts
+│   ├── webglLifecycle.ts
+│   ├── plant3dLayout.ts
+│   ├── Plant3DErrorBoundary.tsx
+│   ├── Plant3DCameraRig.tsx
+│   ├── Plant3DModules.tsx
+│   ├── Plant3DStreams.tsx
+│   ├── Plant3DScene.tsx
+│   ├── Plant3DInspector.tsx
+│   ├── Plant3DControls.tsx
+│   └── Plant3DHud.tsx
+└── test/plant3dM1.test.tsx (+ M2/M3 unit tests)
+```
+
