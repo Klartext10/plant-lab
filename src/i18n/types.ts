@@ -448,6 +448,9 @@ export interface Plant3DTranslations {
     orbitHint: string;
     fullscreenEnterLabel: string;
     fullscreenExitLabel: string;
+    fullscreenControlsTitle: string;
+    fullscreenControlsCloseLabel: string;
+    fullscreenControlsOpenLabel: string;
   };
   camera: {
     overview: string;

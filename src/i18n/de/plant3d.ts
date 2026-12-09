@@ -47,7 +47,10 @@ export const plant3dDe: Plant3DTranslations = {
     orbitHint:
       'Ziehen: Drehen · Scrollen: Zoom · Rechtsklick: Schwenken · Pfeiltasten: Fliegen (Shift: Schnell, E/Q: Höhe) · Klick auf Modul oder Ventil: Details',
     fullscreenEnterLabel: 'Vollbild',
-    fullscreenExitLabel: 'Vollbild beenden',
+    fullscreenExitLabel: 'Vollbild beenden (Esc)',
+    fullscreenControlsTitle: 'Steuerung',
+    fullscreenControlsCloseLabel: 'Steuerung ausblenden',
+    fullscreenControlsOpenLabel: 'Steuerung',
   },
   camera: {
     overview: 'Gesamtansicht',

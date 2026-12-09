@@ -203,10 +203,14 @@ describe('Plant Lab Portal & Flexible Floating 3D HUD', () => {
     expect(view).toHaveTextContent(/Pfeiltasten: Fliegen/i);
 
     const stagePanel = view.querySelector('.plant3d-stage-panel') as HTMLDivElement;
+    const canvasWrap = screen.getByTestId('plant3d-canvas-wrap') as HTMLDivElement;
+    const stagePanelReqFs = vi.fn();
+    stagePanel.requestFullscreen = stagePanelReqFs;
+
     const reqFs = vi.fn().mockImplementation(() => {
       Object.defineProperty(document, 'fullscreenElement', {
         configurable: true,
-        value: stagePanel,
+        value: canvasWrap,
       });
       document.dispatchEvent(new Event('fullscreenchange'));
       return Promise.resolve();
@@ -220,7 +224,7 @@ describe('Plant Lab Portal & Flexible Floating 3D HUD', () => {
       return Promise.resolve();
     });
 
-    stagePanel.requestFullscreen = reqFs;
+    canvasWrap.requestFullscreen = reqFs;
     Object.defineProperty(document, 'exitFullscreen', {
       configurable: true,
       value: exitFs,
@@ -232,16 +236,51 @@ describe('Plant Lab Portal & Flexible Floating 3D HUD', () => {
 
     fireEvent.click(fsBtn);
     expect(reqFs).toHaveBeenCalledTimes(1);
+    expect(stagePanelReqFs).not.toHaveBeenCalled();
     expect(fsBtn).toHaveAttribute('aria-pressed', 'true');
-    expect(fsBtn).toHaveAttribute('title', 'Vollbild beenden');
+    expect(fsBtn).toHaveAttribute('title', 'Vollbild beenden (Esc)');
+    expect(canvasWrap).toHaveClass('plant3d-canvas-wrap--fullscreen');
+    expect(document.activeElement).toBe(canvasWrap);
+
+    // Docked glassmorphic controls drawer inside canvasWrap with reactor/xray/camera controls
+    const fsDrawer = screen.getByTestId('plant3d-sim-controls');
+    expect(fsDrawer).toHaveAttribute('data-fullscreen-drawer', 'true');
+    expect(canvasWrap).toContainElement(fsDrawer);
+    expect(screen.getByTestId('plant3d-reactor-single')).toBeInTheDocument();
+    expect(screen.getByTestId('plant3d-reactor-sbosch')).toBeInTheDocument();
+    expect(screen.getByTestId('plant3d-xray-toggle')).toBeInTheDocument();
+    expect(screen.getByTestId('plant3d-cam-overview')).toBeInTheDocument();
+
+    // Collapse controls drawer & close floating HUD for clear 100% 3D view
+    fireEvent.click(screen.getByTestId('plant3d-fs-controls-close'));
+    expect(screen.queryByTestId('plant3d-sim-controls')).not.toBeInTheDocument();
+    const reopenControls = screen.getByTestId('plant3d-fs-controls-reopen');
+    expect(reopenControls).toHaveTextContent('Steuerung');
+
+    fireEvent.click(screen.getByTestId('plant3d-hud-close'));
+    expect(screen.queryByTestId('plant3d-regime-hud')).not.toBeInTheDocument();
+    expect(screen.getByTestId('plant3d-hud-reopen')).toBeInTheDocument();
+
+    // Reopen drawer & check EN labels while still fullscreen
+    fireEvent.click(reopenControls);
+    expect(screen.getByTestId('plant3d-sim-controls')).toHaveAttribute('data-fullscreen-drawer', 'true');
 
     fireEvent.click(fsBtn);
     expect(exitFs).toHaveBeenCalledTimes(1);
     expect(fsBtn).toHaveAttribute('aria-pressed', 'false');
+    expect(canvasWrap).not.toHaveClass('plant3d-canvas-wrap--fullscreen');
 
+    // Embedded controls return outside fullscreen; check EN labels in both modes
+    expect(screen.getByTestId('plant3d-sim-controls')).toHaveAttribute('data-fullscreen-drawer', 'false');
     fireEvent.click(screen.getByTestId('lang-en'));
     expect(view).toHaveTextContent(/Arrow keys: Fly/i);
-    expect(fsBtn).toHaveAttribute('title', 'Exit fullscreen'.replace('Exit fullscreen', 'Fullscreen'));
+    expect(fsBtn).toHaveAttribute('title', 'Fullscreen');
+
+    fireEvent.click(fsBtn);
+    expect(fsBtn).toHaveAttribute('title', 'Exit fullscreen (Esc)');
+    fireEvent.click(screen.getByTestId('plant3d-fs-controls-close'));
+    expect(screen.getByTestId('plant3d-fs-controls-reopen')).toHaveTextContent('Controls');
+    fireEvent.click(fsBtn);
   });
 });
 

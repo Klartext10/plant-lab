@@ -47,7 +47,10 @@ export const plant3dEn: Plant3DTranslations = {
     orbitHint:
       'Drag: Orbit · Scroll: Zoom · Right-drag: Pan · Arrow keys: Fly (Shift: Fast, E/Q: Elevation) · Click module or valve: Details',
     fullscreenEnterLabel: 'Fullscreen',
-    fullscreenExitLabel: 'Exit fullscreen',
+    fullscreenExitLabel: 'Exit fullscreen (Esc)',
+    fullscreenControlsTitle: 'Controls',
+    fullscreenControlsCloseLabel: 'Hide controls',
+    fullscreenControlsOpenLabel: 'Controls',
   },
   camera: {
     overview: 'Overview',

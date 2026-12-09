@@ -1,5 +1,12 @@
 import { Canvas } from '@react-three/fiber';
-import { Camera, Eye, Layers, Maximize2, Minimize2 } from 'lucide-react';
+import {
+  Camera,
+  Eye,
+  Layers,
+  Maximize2,
+  Minimize2,
+  SlidersHorizontal,
+} from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PLANT_MODULES, buildPlantTopology } from '../domain/plantModel';
 import { evaluateThermoPoint } from '../domain/thermodynamicsEngine';
@@ -55,7 +62,6 @@ export function Plant3DView() {
   const { inputs, output, reactorMode, reactorTempC, setReactorMode, setReactorTempC, updateInput } =
     useSimulation();
   const [webglSupport] = useState(() => detectWebGLSupport());
-  const stagePanelRef = useRef<HTMLDivElement | null>(null);
   const canvasWrapRef = useRef<HTMLDivElement | null>(null);
 
   const [selectedModuleId, setSelectedModuleId] = useState<PlantModuleId | null>(null);
@@ -64,6 +70,7 @@ export function Plant3DView() {
   const [cameraTrigger, setCameraTrigger] = useState(0);
   const [isXRay, setIsXRay] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isFsControlsOpen, setIsFsControlsOpen] = useState(true);
   const [isPlaying, setIsPlaying] = useState(() => !prefersReducedMotionInitial());
   const [activeLayers, setActiveLayers] = useState<Record<StreamId, boolean>>(() => ({
     ...DEFAULT_ACTIVE_LAYERS,
@@ -96,23 +103,40 @@ export function Plant3DView() {
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
+    let resizeTimeout: ReturnType<typeof setTimeout> | null = null;
 
     const handleFullscreenChange = () => {
       const doc = document as FullscreenDocument;
       const fsElement = doc.fullscreenElement ?? doc.webkitFullscreenElement ?? null;
-      const active = stagePanelRef.current !== null && fsElement === stagePanelRef.current;
+      const active = canvasWrapRef.current !== null && fsElement === canvasWrapRef.current;
       setIsFullscreen(active);
 
-      if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
-        window.requestAnimationFrame(() => {
+      if (active) {
+        setIsFsControlsOpen(true);
+        canvasWrapRef.current?.focus({ preventScroll: true });
+      }
+
+      if (typeof window !== 'undefined') {
+        if (typeof window.requestAnimationFrame === 'function') {
+          window.requestAnimationFrame(() => {
+            window.dispatchEvent(new Event('resize'));
+          });
+        }
+        if (resizeTimeout !== null) {
+          clearTimeout(resizeTimeout);
+        }
+        resizeTimeout = setTimeout(() => {
           window.dispatchEvent(new Event('resize'));
-        });
+        }, 120);
       }
     };
 
     document.addEventListener('fullscreenchange', handleFullscreenChange);
     document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
     return () => {
+      if (resizeTimeout !== null) {
+        clearTimeout(resizeTimeout);
+      }
       document.removeEventListener('fullscreenchange', handleFullscreenChange);
       document.removeEventListener('webkitfullscreenchange', handleFullscreenChange);
     };
@@ -121,7 +145,7 @@ export function Plant3DView() {
   const handleToggleFullscreen = useCallback(() => {
     if (typeof document === 'undefined') return;
     const doc = document as FullscreenDocument;
-    const host = stagePanelRef.current as FullscreenHostElement | null;
+    const host = canvasWrapRef.current as FullscreenHostElement | null;
     if (!host) return;
 
     const fsElement = doc.fullscreenElement ?? doc.webkitFullscreenElement ?? null;
@@ -205,80 +229,79 @@ export function Plant3DView() {
         <span className="reference-badge">{copy.badge}</span>
       </div>
 
-      <div
-        ref={stagePanelRef}
-        className={`panel plant3d-stage-panel ${isFullscreen ? 'plant3d-stage-panel--fullscreen' : ''}`}
-      >
-        {/* Top 3D Controls Bar: Reactor Mode, Camera Presets, X-Ray Toggle */}
-        <div className="plant3d-controls-bar">
-          <div className="plant3d-controls-row">
-            <div className="plant3d-control-group">
-              <span className="plant3d-control-label">{copy.controls.reactorTopologyLabel}:</span>
-              <div
-                className="segmented-group"
-                role="group"
-                aria-label={copy.controls.reactorTopologyLabel}
-              >
-                <button
-                  type="button"
-                  data-testid="plant3d-reactor-single"
-                  className="segmented-btn"
-                  aria-pressed={reactorMode === 'single-stage'}
-                  onClick={() => setReactorMode('single-stage')}
+      <div className="panel plant3d-stage-panel">
+        {/* Top 3D Controls Bar in Embedded Mode (hidden in immersive Fullscreen) */}
+        {!isFullscreen && (
+          <div className="plant3d-controls-bar">
+            <div className="plant3d-controls-row">
+              <div className="plant3d-control-group">
+                <span className="plant3d-control-label">{copy.controls.reactorTopologyLabel}:</span>
+                <div
+                  className="segmented-group"
+                  role="group"
+                  aria-label={copy.controls.reactorTopologyLabel}
                 >
-                  <ChemText text={toolbarCopy.singleStageShort} />
-                </button>
-                <button
-                  type="button"
-                  data-testid="plant3d-reactor-sbosch"
-                  className="segmented-btn"
-                  aria-pressed={reactorMode === 's-bosch'}
-                  onClick={() => setReactorMode('s-bosch')}
-                >
-                  <ChemText text={toolbarCopy.sBoschShort} />
-                </button>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              data-testid="plant3d-xray-toggle"
-              className="btn"
-              aria-pressed={isXRay}
-              onClick={() => setIsXRay((prev) => !prev)}
-            >
-              {isXRay ? <Layers size={15} aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />}
-              <span>{isXRay ? copy.controls.xrayActiveLabel : copy.controls.xrayLabel}</span>
-            </button>
-          </div>
-
-          <div className="plant3d-controls-row">
-            <div className="plant3d-control-group">
-              <span className="plant3d-control-label">
-                <Camera size={12} aria-hidden="true" style={{ verticalAlign: 'middle', marginRight: '4px' }} />
-                {copy.controls.cameraPresetsLabel}:
-              </span>
-              <div
-                className="segmented-group"
-                role="group"
-                aria-label={copy.controls.cameraPresetsLabel}
-              >
-                {CAMERA_PRESET_ORDER.map((presetId) => (
                   <button
-                    key={presetId}
                     type="button"
-                    data-testid={`plant3d-cam-${presetId}`}
+                    data-testid="plant3d-reactor-single"
                     className="segmented-btn"
-                    aria-pressed={cameraPreset === presetId}
-                    onClick={() => handleSelectCameraPreset(presetId)}
+                    aria-pressed={reactorMode === 'single-stage'}
+                    onClick={() => setReactorMode('single-stage')}
                   >
-                    <ChemText text={copy.camera[presetId]} />
+                    <ChemText text={toolbarCopy.singleStageShort} />
                   </button>
-                ))}
+                  <button
+                    type="button"
+                    data-testid="plant3d-reactor-sbosch"
+                    className="segmented-btn"
+                    aria-pressed={reactorMode === 's-bosch'}
+                    onClick={() => setReactorMode('s-bosch')}
+                  >
+                    <ChemText text={toolbarCopy.sBoschShort} />
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                data-testid="plant3d-xray-toggle"
+                className="btn"
+                aria-pressed={isXRay}
+                onClick={() => setIsXRay((prev) => !prev)}
+              >
+                {isXRay ? <Layers size={15} aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />}
+                <span>{isXRay ? copy.controls.xrayActiveLabel : copy.controls.xrayLabel}</span>
+              </button>
+            </div>
+
+            <div className="plant3d-controls-row">
+              <div className="plant3d-control-group">
+                <span className="plant3d-control-label">
+                  <Camera size={12} aria-hidden="true" style={{ verticalAlign: 'middle', marginRight: '4px' }} />
+                  {copy.controls.cameraPresetsLabel}:
+                </span>
+                <div
+                  className="segmented-group"
+                  role="group"
+                  aria-label={copy.controls.cameraPresetsLabel}
+                >
+                  {CAMERA_PRESET_ORDER.map((presetId) => (
+                    <button
+                      key={presetId}
+                      type="button"
+                      data-testid={`plant3d-cam-${presetId}`}
+                      className="segmented-btn"
+                      aria-pressed={cameraPreset === presetId}
+                      onClick={() => handleSelectCameraPreset(presetId)}
+                    >
+                      <ChemText text={copy.camera[presetId]} />
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
           </div>
-        </div>
+        )}
 
         {/* 3D Canvas Stage + Edge Simulation Controls & Bounded Floating HUD */}
         <div className="plant3d-stage-layout">
@@ -286,7 +309,8 @@ export function Plant3DView() {
             <div className="plant3d-stage-box">
               <div
                 ref={canvasWrapRef}
-                className="plant3d-canvas-wrap"
+                tabIndex={-1}
+                className={`plant3d-canvas-wrap ${isFullscreen ? 'plant3d-canvas-wrap--fullscreen' : ''}`}
                 data-testid="plant3d-canvas-wrap"
               >
                 {webglSupport.supported ? (
@@ -370,9 +394,75 @@ export function Plant3DView() {
                     <Maximize2 size={15} aria-hidden="true" />
                   )}
                 </button>
+
+                {/* Immersive Fullscreen Overlays inside the borderless 100vw x 100vh game stage */}
+                {isFullscreen && (
+                  <>
+                    {isFsControlsOpen ? (
+                      <Plant3DControls
+                        isFullscreenOverlay
+                        onCloseDrawer={() => setIsFsControlsOpen(false)}
+                        reactorMode={reactorMode}
+                        onReactorModeChange={setReactorMode}
+                        isXRay={isXRay}
+                        onToggleXRay={() => setIsXRay((prev) => !prev)}
+                        cameraPreset={cameraPreset}
+                        onSelectCameraPreset={handleSelectCameraPreset}
+                        annualCo2Tonnes={inputs.annualCo2Tonnes}
+                        co2MassFlowKgPerHr={co2MassFlowKgPerHr}
+                        onCo2Change={handleCo2Change}
+                        reactorTempC={reactorTempC}
+                        onTempChange={setReactorTempC}
+                        isPlaying={isPlaying}
+                        onTogglePlay={() => setIsPlaying((prev) => !prev)}
+                        activeLayers={activeLayers}
+                        onToggleLayer={handleToggleLayer}
+                        lang={lang}
+                        t={t}
+                      />
+                    ) : (
+                      <button
+                        type="button"
+                        className="plant3d-fs-controls-reopen"
+                        data-testid="plant3d-fs-controls-reopen"
+                        aria-label={copy.controls.fullscreenControlsOpenLabel}
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onWheel={(e) => e.stopPropagation()}
+                        onClick={() => setIsFsControlsOpen(true)}
+                      >
+                        <SlidersHorizontal size={14} aria-hidden="true" />
+                        <span>{copy.controls.fullscreenControlsOpenLabel}</span>
+                      </button>
+                    )}
+
+                    {hasInspectorSelection && (
+                      <div
+                        className="plant3d-fs-inspector-wrap"
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onPointerMove={(e) => e.stopPropagation()}
+                        onWheel={(e) => e.stopPropagation()}
+                        onTouchStart={(e) => e.stopPropagation()}
+                      >
+                        <Plant3DInspector
+                          selectedModuleId={selectedModuleId}
+                          selectedValveId={selectedValveId}
+                          valves={valves}
+                          valveStates={valveStates}
+                          topology={topology}
+                          reactorMode={reactorMode}
+                          onSelectModule={handleSelectModule}
+                          onSelectValve={handleSelectValve}
+                          onClose={handleCloseInspector}
+                          lang={lang}
+                          t={t}
+                        />
+                      </div>
+                    )}
+                  </>
+                )}
               </div>
 
-              {hasInspectorSelection && (
+              {!isFullscreen && hasInspectorSelection && (
                 <Plant3DInspector
                   selectedModuleId={selectedModuleId}
                   selectedValveId={selectedValveId}
@@ -389,22 +479,24 @@ export function Plant3DView() {
               )}
             </div>
 
-            <Plant3DBalanceHud output={output} lang={lang} t={t} />
+            {!isFullscreen && <Plant3DBalanceHud output={output} lang={lang} t={t} />}
           </div>
 
-          <Plant3DControls
-            annualCo2Tonnes={inputs.annualCo2Tonnes}
-            co2MassFlowKgPerHr={co2MassFlowKgPerHr}
-            onCo2Change={handleCo2Change}
-            reactorTempC={reactorTempC}
-            onTempChange={setReactorTempC}
-            isPlaying={isPlaying}
-            onTogglePlay={() => setIsPlaying((prev) => !prev)}
-            activeLayers={activeLayers}
-            onToggleLayer={handleToggleLayer}
-            lang={lang}
-            t={t}
-          />
+          {!isFullscreen && (
+            <Plant3DControls
+              annualCo2Tonnes={inputs.annualCo2Tonnes}
+              co2MassFlowKgPerHr={co2MassFlowKgPerHr}
+              onCo2Change={handleCo2Change}
+              reactorTempC={reactorTempC}
+              onTempChange={setReactorTempC}
+              isPlaying={isPlaying}
+              onTogglePlay={() => setIsPlaying((prev) => !prev)}
+              activeLayers={activeLayers}
+              onToggleLayer={handleToggleLayer}
+              lang={lang}
+              t={t}
+            />
+          )}
         </div>
 
         {/* Accessible 6-Module Quick Select Strip */}

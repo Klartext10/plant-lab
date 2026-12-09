@@ -1,9 +1,16 @@
-import { Pause, Play } from 'lucide-react';
-import type { Language, StreamId } from '../../domain/types';
+import { Eye, Layers, PanelRightClose, Pause, Play, SlidersHorizontal } from 'lucide-react';
+import type { Language, ReactorMode, StreamId } from '../../domain/types';
 import { formatMassFlowKgH, formatMassTonnesYr, formatTemperatureC } from '../../i18n/formatters';
 import type { TranslationDictionary } from '../../i18n/types';
 import { ChemText } from '../common/ChemText';
-import { STREAM_LAYER_ORDER } from './plant3dLayout';
+import { STREAM_LAYER_ORDER, type CameraPresetId } from './plant3dLayout';
+
+const CAMERA_PRESET_ORDER: readonly CameraPresetId[] = [
+  'overview',
+  'reactor',
+  'electrolysis',
+  'carbon',
+];
 
 export interface Plant3DControlsProps {
   annualCo2Tonnes: number;
@@ -15,6 +22,14 @@ export interface Plant3DControlsProps {
   onTogglePlay: () => void;
   activeLayers: Readonly<Record<StreamId, boolean>>;
   onToggleLayer: (streamId: StreamId) => void;
+  isFullscreenOverlay?: boolean;
+  onCloseDrawer?: () => void;
+  reactorMode?: ReactorMode;
+  onReactorModeChange?: (mode: ReactorMode) => void;
+  isXRay?: boolean;
+  onToggleXRay?: () => void;
+  cameraPreset?: CameraPresetId;
+  onSelectCameraPreset?: (preset: CameraPresetId) => void;
   lang: Language;
   t: TranslationDictionary;
 }
@@ -39,17 +54,51 @@ export function Plant3DControls({
   onTogglePlay,
   activeLayers,
   onToggleLayer,
+  isFullscreenOverlay = false,
+  onCloseDrawer,
+  reactorMode,
+  onReactorModeChange,
+  isXRay = false,
+  onToggleXRay,
+  cameraPreset,
+  onSelectCameraPreset,
   lang,
   t,
 }: Plant3DControlsProps) {
   const simCopy = t.plant3d.simulation;
+  const ctrlCopy = t.plant3d.controls;
+  const toolbarCopy = t.plantSimulator.plantExplorer.toolbar;
 
   return (
     <aside
-      className="plant3d-sim-controls"
+      className={`plant3d-sim-controls ${isFullscreenOverlay ? 'plant3d-sim-controls--fullscreen' : ''}`}
       data-testid="plant3d-sim-controls"
+      data-fullscreen-drawer={isFullscreenOverlay ? 'true' : 'false'}
       aria-label={simCopy.controlsAriaLabel}
+      onPointerDown={isFullscreenOverlay ? (e) => e.stopPropagation() : undefined}
+      onPointerMove={isFullscreenOverlay ? (e) => e.stopPropagation() : undefined}
+      onWheel={isFullscreenOverlay ? (e) => e.stopPropagation() : undefined}
+      onTouchStart={isFullscreenOverlay ? (e) => e.stopPropagation() : undefined}
     >
+      {isFullscreenOverlay && (
+        <div className="plant3d-fs-drawer-head">
+          <span className="plant3d-fs-drawer-title">
+            <SlidersHorizontal size={13} aria-hidden="true" />
+            <span>{ctrlCopy.fullscreenControlsTitle}</span>
+          </span>
+          <button
+            type="button"
+            className="plant3d-hud-icon-btn"
+            data-testid="plant3d-fs-controls-close"
+            aria-label={ctrlCopy.fullscreenControlsCloseLabel}
+            title={ctrlCopy.fullscreenControlsCloseLabel}
+            onClick={onCloseDrawer}
+          >
+            <PanelRightClose size={14} aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
       {/* Play / Pause Stream Simulation */}
       <div className="plant3d-sim-card">
         <button
@@ -176,6 +225,82 @@ export function Plant3DControls({
           })}
         </div>
       </div>
+
+      {/* Reactor Mode, X-Ray & Camera Presets (docked inside fullscreen drawer) */}
+      {isFullscreenOverlay && (
+        <>
+          {reactorMode && onReactorModeChange && (
+            <div className="plant3d-sim-card">
+              <span className="plant3d-control-label">{ctrlCopy.reactorTopologyLabel}</span>
+              <div
+                className="plant3d-fs-btn-grid"
+                role="group"
+                aria-label={ctrlCopy.reactorTopologyLabel}
+              >
+                <button
+                  type="button"
+                  data-testid="plant3d-reactor-single"
+                  className="segmented-btn plant3d-fs-compact-btn"
+                  aria-pressed={reactorMode === 'single-stage'}
+                  onClick={() => onReactorModeChange('single-stage')}
+                >
+                  <ChemText text={toolbarCopy.singleStageShort} />
+                </button>
+                <button
+                  type="button"
+                  data-testid="plant3d-reactor-sbosch"
+                  className="segmented-btn plant3d-fs-compact-btn"
+                  aria-pressed={reactorMode === 's-bosch'}
+                  onClick={() => onReactorModeChange('s-bosch')}
+                >
+                  <ChemText text={toolbarCopy.sBoschShort} />
+                </button>
+              </div>
+              {onToggleXRay && (
+                <button
+                  type="button"
+                  data-testid="plant3d-xray-toggle"
+                  className="btn plant3d-fs-compact-btn plant3d-fs-xray-btn"
+                  aria-pressed={isXRay}
+                  onClick={onToggleXRay}
+                >
+                  {isXRay ? (
+                    <Layers size={14} aria-hidden="true" />
+                  ) : (
+                    <Eye size={14} aria-hidden="true" />
+                  )}
+                  <span>{isXRay ? ctrlCopy.xrayActiveLabel : ctrlCopy.xrayLabel}</span>
+                </button>
+              )}
+            </div>
+          )}
+
+          {cameraPreset && onSelectCameraPreset && (
+            <div className="plant3d-sim-card">
+              <span className="plant3d-control-label">{ctrlCopy.cameraPresetsLabel}</span>
+              <div
+                className="plant3d-fs-btn-grid"
+                role="group"
+                aria-label={ctrlCopy.cameraPresetsLabel}
+              >
+                {CAMERA_PRESET_ORDER.map((presetId) => (
+                  <button
+                    key={presetId}
+                    type="button"
+                    data-testid={`plant3d-cam-${presetId}`}
+                    className="segmented-btn plant3d-fs-compact-btn"
+                    aria-pressed={cameraPreset === presetId}
+                    onClick={() => onSelectCameraPreset(presetId)}
+                  >
+                    <ChemText text={t.plant3d.camera[presetId]} />
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </>
+      )}
     </aside>
   );
 }
+

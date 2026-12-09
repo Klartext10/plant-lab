@@ -996,6 +996,49 @@ test.describe('CARBOLITH Workbench E2E', () => {
     }
     await page.getByTestId('plant3d-inspector-close').click();
 
+    // 6c. Enter immersive Game-Fullscreen on plant3d-canvas-wrap and verify right collapsible drawer
+    await fsBtn.click();
+    await expect(fsBtn).toHaveAttribute('aria-pressed', 'true');
+    await expect(fsBtn).toHaveAttribute('title', /Vollbild beenden \(Esc\)|Exit fullscreen \(Esc\)/);
+    await expect(canvasWrap).toHaveClass(/plant3d-canvas-wrap--fullscreen/);
+
+    const vp = page.viewportSize();
+    const wrapFsBox = await canvasWrap.boundingBox();
+    if (vp && wrapFsBox) {
+      expect(wrapFsBox.width).toBeGreaterThanOrEqual(vp.width - 2);
+      expect(wrapFsBox.height).toBeGreaterThanOrEqual(vp.height - 2);
+    }
+
+    const fsDrawer = page.getByTestId('plant3d-sim-controls');
+    await expect(fsDrawer).toBeVisible();
+    await expect(fsDrawer).toHaveAttribute('data-fullscreen-drawer', 'true');
+    await expect(page.getByTestId('plant3d-reactor-single')).toBeVisible();
+    await expect(page.getByTestId('plant3d-xray-toggle')).toBeVisible();
+
+    // Verify outer top bar & balance KPI strip are excluded inside immersive fullscreen
+    await expect(page.getByTestId('plant3d-balance-hud')).toHaveCount(0);
+
+    // Collapse right controls drawer + close floating HUD for 100% unobstructed 3D view
+    await page.getByTestId('plant3d-fs-controls-close').click();
+    await expect(page.getByTestId('plant3d-sim-controls')).toHaveCount(0);
+    const reopenDrawerBtn = page.getByTestId('plant3d-fs-controls-reopen');
+    await expect(reopenDrawerBtn).toBeVisible();
+
+    await page.getByTestId('plant3d-hud-close').click();
+    await expect(page.getByTestId('plant3d-regime-hud')).toHaveCount(0);
+
+    // Reopen drawer & HUD, then exit fullscreen back to embedded layout
+    await reopenDrawerBtn.click();
+    await expect(page.getByTestId('plant3d-sim-controls')).toBeVisible();
+    await page.getByTestId('plant3d-hud-reopen').click();
+    await expect(page.getByTestId('plant3d-regime-hud')).toBeVisible();
+
+    await fsBtn.click();
+    await expect(fsBtn).toHaveAttribute('aria-pressed', 'false');
+    await expect(canvasWrap).not.toHaveClass(/plant3d-canvas-wrap--fullscreen/);
+    await expect(page.getByTestId('plant3d-sim-controls')).toHaveAttribute('data-fullscreen-drawer', 'false');
+    await expect(page.getByTestId('plant3d-balance-hud')).toBeVisible();
+
     // Blur focused buttons and verify ArrowUp / ArrowRight / KeyE fly without scrolling page
     await page.evaluate(() => {
       if (document.activeElement instanceof HTMLElement) {
