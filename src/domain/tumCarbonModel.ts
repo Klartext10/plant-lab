@@ -1,4 +1,9 @@
-export type TumCarbonTabId = 'overview' | 'pathway' | 'subteams';
+export type TumCarbonTabId =
+  | 'overview'
+  | 'pathway'
+  | 'simulator'
+  | 'thermodynamics'
+  | 'subteams';
 
 export type DataProvenance = 'physical-constant' | 'reference-placeholder' | 'vision-target';
 
@@ -107,6 +112,8 @@ export interface TumCarbonReferenceModel {
 export const TUM_CARBON_TAB_ORDER: readonly TumCarbonTabId[] = [
   'overview',
   'pathway',
+  'simulator',
+  'thermodynamics',
   'subteams',
 ] as const;
 

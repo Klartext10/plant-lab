@@ -1,15 +1,16 @@
 import { useState } from 'react';
-import { AlertTriangle, ArrowRight } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Pause, Play } from 'lucide-react';
+import { useTumCarbon } from '../../context/TumCarbonContext';
 import {
   TUM_CARBON_REFERENCE_MODEL,
   getStagesForSubteam,
   getTumCarbonStageById,
-  type TumCarbonStageId,
   type TumCarbonSubteamId,
 } from '../../domain/tumCarbonModel';
 import {
   formatEnthalpyKjMol,
   formatInteger,
+  formatMassFlowKgH,
   formatNumber,
   formatTemperatureC,
 } from '../../i18n/formatters';
@@ -17,6 +18,13 @@ import type { Language } from '../../domain/types';
 import { useWorkbench } from '../../state/WorkbenchContext';
 import { ChemText } from '../../components/common/ChemText';
 import { MetricCard } from '../../components/common/MetricCard';
+import {
+  TUM_CARBON_STREAM_COLORS,
+  TumCarbonPidSvg,
+} from '../../components/tumCarbon/TumCarbonPidSvg';
+import { TumCarbonSimulatorView } from './TumCarbonSimulatorView';
+import { TumCarbonThermoView } from './TumCarbonThermoView';
+import '../../components/plant/plant.css';
 import '../../components/tumCarbon/tumCarbon.css';
 
 function formatBound(value: number, lang: Language): string {
@@ -48,14 +56,25 @@ function formatPressureWindow(
 
 export function TumCarbonView() {
   const { activeTumCarbonTab, lang, t } = useWorkbench();
+  const {
+    output,
+    selectedStageId,
+    setSelectedStageId,
+    highlightedStreamId,
+    toggleStreamHighlight,
+    isFlowRunning,
+    setFlowRunning,
+  } = useTumCarbon();
   const copy = t.tumCarbon;
   const model = TUM_CARBON_REFERENCE_MODEL;
 
-  const [selectedStageId, setSelectedStageId] = useState<TumCarbonStageId>('dac-intake');
   const [subteamFilter, setSubteamFilter] = useState<TumCarbonSubteamId | 'all'>('all');
 
   const selectedStage = getTumCarbonStageById(selectedStageId);
   const selectedStageCopy = copy.pathway.stages[selectedStage.id];
+  const stageStreams = output.streams.filter(
+    (s) => s.fromStage === selectedStage.id || s.toStage === selectedStage.id,
+  );
 
   const visibleSubteams =
     subteamFilter === 'all'
@@ -269,6 +288,76 @@ export function TumCarbonView() {
             </div>
           </header>
 
+          <article className="panel plant-toolbar">
+            <div className="plant-toolbar__top">
+              <div className="plant-toolbar__group">
+                <button
+                  type="button"
+                  className="btn"
+                  data-testid="tum-carbon-flow-toggle"
+                  aria-pressed={isFlowRunning}
+                  onClick={() => setFlowRunning(!isFlowRunning)}
+                >
+                  {isFlowRunning ? (
+                    <Pause size={15} aria-hidden="true" />
+                  ) : (
+                    <Play size={15} aria-hidden="true" />
+                  )}
+                  <span>
+                    {isFlowRunning ? copy.pid.flowPauseLabel : copy.pid.flowPlayLabel}
+                  </span>
+                </button>
+                <span className={`badge ${isFlowRunning ? 'badge--syngas' : ''}`}>
+                  {isFlowRunning ? copy.pid.flowRunningState : copy.pid.flowPausedState}
+                </span>
+              </div>
+              <span className="reference-badge">{copy.kpi.referenceTag}</span>
+            </div>
+
+            <div className="plant-streams-bar">
+              <span className="plant-toolbar__label">{copy.pid.streamsFilterLabel}</span>
+              <button
+                type="button"
+                className="stream-chip"
+                data-testid="tum-carbon-stream-filter-all"
+                aria-pressed={highlightedStreamId === null}
+                onClick={() => toggleStreamHighlight(null)}
+              >
+                {copy.pid.allStreamsLabel}
+              </button>
+              {output.streams.map((stream) => (
+                <button
+                  key={stream.id}
+                  type="button"
+                  className="stream-chip"
+                  data-testid={`tum-carbon-stream-filter-${stream.id}`}
+                  aria-pressed={highlightedStreamId === stream.id}
+                  onClick={() => toggleStreamHighlight(stream.id)}
+                >
+                  <span
+                    className="stream-chip__swatch"
+                    style={{ backgroundColor: TUM_CARBON_STREAM_COLORS[stream.id] }}
+                  />
+                  <ChemText text={copy.pid.streams[stream.id].shortLabel} />
+                </button>
+              ))}
+            </div>
+          </article>
+
+          <article className="panel plant-diagram-card">
+            <TumCarbonPidSvg
+              streams={output.streams}
+              selectedStageId={selectedStageId}
+              onSelectStage={setSelectedStageId}
+              highlightedStreamId={highlightedStreamId}
+              onToggleStreamHighlight={toggleStreamHighlight}
+              isFlowAnimated={isFlowRunning}
+              dryIceYieldPct={output.cryo.dryIceYieldPct}
+              lang={lang}
+              t={t}
+            />
+          </article>
+
           <div
             className="tc-stage-strip"
             role="group"
@@ -384,6 +473,34 @@ export function TumCarbonView() {
               </div>
             </dl>
 
+            <div>
+              <div
+                style={{
+                  fontSize: '11px',
+                  fontWeight: 700,
+                  textTransform: 'uppercase',
+                  color: 'var(--text-muted)',
+                  marginBottom: '6px',
+                }}
+              >
+                {copy.pid.liveFlowHeading}
+              </div>
+              <div className="tc-pill-list">
+                {stageStreams.map((stream) => (
+                  <span key={stream.id} className="badge">
+                    <ChemText text={copy.pid.streams[stream.id].shortLabel} />:{' '}
+                    <span className="mono tabular-nums">
+                      {formatMassFlowKgH(
+                        stream.massFlowKgPerHr,
+                        lang,
+                        stream.massFlowKgPerHr >= 100 ? 0 : 2,
+                      )}
+                    </span>
+                  </span>
+                ))}
+              </div>
+            </div>
+
             <div className="tc-grid-2">
               <div>
                 <div
@@ -429,6 +546,10 @@ export function TumCarbonView() {
           </article>
         </section>
       )}
+
+      {activeTumCarbonTab === 'simulator' && <TumCarbonSimulatorView />}
+
+      {activeTumCarbonTab === 'thermodynamics' && <TumCarbonThermoView />}
 
       {activeTumCarbonTab === 'subteams' && (
         <section className="view-shell" data-testid="tum-carbon-subteams">

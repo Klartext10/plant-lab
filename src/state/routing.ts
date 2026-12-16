@@ -30,6 +30,8 @@ const LINDE_TAB_SUBPATHS: Record<LindeTabId, string> = {
 const TUM_CARBON_TAB_SUBPATHS: Record<TumCarbonTabId, string> = {
   overview: '/tum-carbon',
   pathway: '/tum-carbon/pathway',
+  simulator: '/tum-carbon/simulator',
+  thermodynamics: '/tum-carbon/thermodynamics',
   subteams: '/tum-carbon/subteams',
 };
 
@@ -59,11 +61,23 @@ export function resolveTumCarbonTab(pathname?: string, search?: string): TumCarb
   const normalizedPath = rawPath.trim().replace(/\/+$/, '').toLowerCase() || '/';
   const tabParam = new URLSearchParams(rawSearch).get('tab')?.trim().toLowerCase();
 
-  if (tabParam === 'overview' || tabParam === 'pathway' || tabParam === 'subteams') {
+  if (
+    tabParam === 'overview' ||
+    tabParam === 'pathway' ||
+    tabParam === 'simulator' ||
+    tabParam === 'thermodynamics' ||
+    tabParam === 'subteams'
+  ) {
     return tabParam;
   }
   if (normalizedPath === '/tum-carbon/pathway') {
     return 'pathway';
+  }
+  if (normalizedPath === '/tum-carbon/simulator') {
+    return 'simulator';
+  }
+  if (normalizedPath === '/tum-carbon/thermodynamics') {
+    return 'thermodynamics';
   }
   if (normalizedPath === '/tum-carbon/subteams') {
     return 'subteams';

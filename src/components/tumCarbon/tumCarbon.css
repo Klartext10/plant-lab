@@ -331,3 +331,40 @@
   line-height: 1.45;
   color: var(--text-secondary);
 }
+
+@media (min-width: 1180px) {
+  .tc-kpi-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+.tc-bar-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tc-bar-row__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.tc-bar-track {
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+}
+
+.tc-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 180ms ease;
+}
+

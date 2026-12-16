@@ -1,5 +1,6 @@
 import { Suspense, lazy } from 'react';
 import { LindePlantProvider } from './context/LindePlantContext';
+import { TumCarbonProvider } from './context/TumCarbonContext';
 import { SimulationProvider } from './state/SimulationContext';
 import { WorkbenchProvider, useWorkbench } from './state/WorkbenchContext';
 import { ChemText } from './components/common/ChemText';
@@ -11,6 +12,7 @@ import { LindeLiveKpiHeader } from './components/linde/LindeLiveKpiHeader';
 import { LindeNav } from './components/linde/LindeNav';
 import { Plant3DErrorBoundary } from './components/plant3d/Plant3DErrorBoundary';
 import { TumCarbonHeader } from './components/tumCarbon/TumCarbonHeader';
+import { TumCarbonLiveKpiHeader } from './components/tumCarbon/TumCarbonLiveKpiHeader';
 import { TumCarbonNav } from './components/tumCarbon/TumCarbonNav';
 import { BriefingView } from './views/BriefingView';
 import { ComparisonView } from './views/ComparisonView';
@@ -41,6 +43,7 @@ function AppShell() {
           {t.shell.common.skipToContent}
         </a>
         <TumCarbonHeader />
+        <TumCarbonLiveKpiHeader />
         <div className="workbench-body">
           <TumCarbonNav />
           <main id="main-content" className="workbench-main">
@@ -195,7 +198,9 @@ export function App() {
     <WorkbenchProvider>
       <SimulationProvider>
         <LindePlantProvider>
-          <AppShell />
+          <TumCarbonProvider>
+            <AppShell />
+          </TumCarbonProvider>
         </LindePlantProvider>
       </SimulationProvider>
     </WorkbenchProvider>

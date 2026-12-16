@@ -1,11 +1,19 @@
 import { useRef, type KeyboardEvent } from 'react';
-import { ArrowLeft, Compass, Layers3, Users } from 'lucide-react';
+import {
+  ArrowLeft,
+  Compass,
+  Layers3,
+  SlidersHorizontal,
+  ThermometerSnowflake,
+  Users,
+} from 'lucide-react';
+import { useTumCarbon } from '../../context/TumCarbonContext';
 import {
   TUM_CARBON_REFERENCE_MODEL,
   TUM_CARBON_TAB_ORDER,
   type TumCarbonTabId,
 } from '../../domain/tumCarbonModel';
-import { formatInteger } from '../../i18n/formatters';
+import { formatInteger, formatMassFlowKgH } from '../../i18n/formatters';
 import { useWorkbench } from '../../state/WorkbenchContext';
 import { ChemText } from '../common/ChemText';
 
@@ -15,6 +23,14 @@ function TumCarbonTabIcon({ id }: { id: TumCarbonTabId }) {
       return <Compass size={18} className="workbench-nav__tab-icon" aria-hidden="true" />;
     case 'pathway':
       return <Layers3 size={18} className="workbench-nav__tab-icon" aria-hidden="true" />;
+    case 'simulator':
+      return (
+        <SlidersHorizontal size={18} className="workbench-nav__tab-icon" aria-hidden="true" />
+      );
+    case 'thermodynamics':
+      return (
+        <ThermometerSnowflake size={18} className="workbench-nav__tab-icon" aria-hidden="true" />
+      );
     case 'subteams':
       return <Users size={18} className="workbench-nav__tab-icon" aria-hidden="true" />;
   }
@@ -22,6 +38,7 @@ function TumCarbonTabIcon({ id }: { id: TumCarbonTabId }) {
 
 export function TumCarbonNav() {
   const { activeTumCarbonTab, setActiveTumCarbonTab, navigateToPortal, lang, t } = useWorkbench();
+  const { output } = useTumCarbon();
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const navCopy = t.tumCarbon.nav;
 
@@ -102,6 +119,12 @@ export function TumCarbonNav() {
           <div className="workbench-nav__summary-row">
             <dt>{navCopy.schemaLabel}</dt>
             <dd className="mono">{TUM_CARBON_REFERENCE_MODEL.schemaVersion}</dd>
+          </div>
+          <div className="workbench-nav__summary-row">
+            <dt>{navCopy.liveRateLabel}</dt>
+            <dd className="mono tabular-nums">
+              {formatMassFlowKgH(output.massBalance.storedCo2KgPerHr, lang, 2)}
+            </dd>
           </div>
           <div className="workbench-nav__summary-row">
             <dt>{navCopy.stagesCountLabel}</dt>
