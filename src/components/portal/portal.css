@@ -296,3 +296,108 @@
   font-size: 12px;
   color: var(--text-muted);
 }
+
+/* Scoped TUM Carbon Official Red-White Editorial Card */
+.portal-card--tum-carbon {
+  font-family: 'Red Hat Display', var(--font-sans);
+  background: #ffffff;
+  color: #1a1d21;
+  border: 1px solid #d8dade;
+  border-top: 4px solid #be1522;
+  border-radius: 16px;
+  box-shadow: 0 2px 10px rgba(26, 29, 33, 0.08);
+}
+
+.portal-tum-carbon-badge-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.portal-tum-carbon-emblem {
+  flex-shrink: 0;
+  display: block;
+}
+
+.portal-card--tum-carbon .portal-card__code {
+  color: #be1522;
+  letter-spacing: 0.06em;
+}
+
+.portal-card--tum-carbon .portal-card__top .badge {
+  background: rgba(190, 21, 34, 0.08);
+  border-color: rgba(190, 21, 34, 0.32);
+  color: #9a101b;
+  border-radius: 999px;
+  padding: 3px 10px;
+}
+
+.portal-card--tum-carbon .portal-card__title {
+  color: #1a1d21;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.portal-card--tum-carbon .portal-card__subtitle {
+  color: #be1522;
+  font-weight: 600;
+}
+
+.portal-card--tum-carbon .portal-card__formula {
+  background: #fafafa;
+  border: 1px solid #e2e4e8;
+  border-radius: 12px;
+}
+
+.portal-card--tum-carbon .portal-card__eq {
+  color: #1a1d21;
+}
+
+.portal-card--tum-carbon .portal-card__envelope {
+  color: #575757;
+}
+
+.portal-card--tum-carbon .portal-spec-item {
+  background: #fafafa;
+  border: 1px solid #e2e4e8;
+  border-radius: 10px;
+}
+
+.portal-card--tum-carbon .portal-spec-item__label {
+  color: #575757;
+}
+
+.portal-card--tum-carbon .portal-spec-item__value {
+  color: #1a1d21;
+}
+
+.portal-card--tum-carbon .portal-card__desc {
+  color: #3f434a;
+}
+
+.portal-card--tum-carbon .portal-card__tag {
+  background: #ffffff;
+  border: 1px solid #c3c4c5;
+  color: #262628;
+  border-radius: 999px;
+  padding: 4px 10px;
+}
+
+.portal-card--tum-carbon .portal-card__cta {
+  background: #be1522;
+  border-color: #be1522;
+  color: #ffffff;
+  border-radius: 999px;
+  font-weight: 600;
+  padding: 0 20px;
+}
+
+.portal-card--tum-carbon .portal-card__cta:hover {
+  background: #9a101b;
+  border-color: #9a101b;
+}
+
+.portal-card--tum-carbon .portal-card__cta:focus-visible {
+  outline-color: #be1522;
+}
+

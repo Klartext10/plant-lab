@@ -74,7 +74,7 @@ export function TumCarbonPhaseSvg({
         role="img"
         aria-label={chartCopy.ariaLabel}
       >
-        <rect x="0" y="0" width="940" height="440" fill="var(--bg-canvas)" />
+        <rect x="0" y="0" width="940" height="440" fill="#ffffff" />
         <text x={X_LEFT} y="28" fill="var(--text-primary)" fontSize="13" fontWeight="700">
           {chartCopy.yieldTitle}
         </text>
@@ -140,14 +140,14 @@ export function TumCarbonPhaseSvg({
         <polyline
           points={eqPolyline}
           fill="none"
-          stroke="var(--accent-primary)"
+          stroke="#575757"
           strokeWidth="2"
           strokeDasharray="6 4"
         />
         <polyline
           points={pracPolyline}
           fill="none"
-          stroke="var(--accent-syngas)"
+          stroke="#be1522"
           strokeWidth="3"
         />
 
@@ -156,21 +156,22 @@ export function TumCarbonPhaseSvg({
           y1={Y_TOP}
           x2={markerX}
           y2={Y_BOTTOM}
-          stroke="var(--accent-thermal)"
+          stroke="#262628"
           strokeDasharray="4 4"
+          opacity="0.45"
         />
         <circle
           cx={markerX}
           cy={markerY}
           r="7"
-          fill="var(--accent-thermal)"
-          stroke="var(--bg-canvas)"
-          strokeWidth="2"
+          fill="#be1522"
+          stroke="#ffffff"
+          strokeWidth="2.5"
         />
         <text
           x={Math.min(X_RIGHT - 135, Math.max(X_LEFT + 8, markerX + 12))}
           y={Math.max(Y_TOP + 18, markerY - 12)}
-          fill="var(--accent-thermal)"
+          fill="#be1522"
           fontFamily="var(--font-mono)"
           fontSize="11"
           fontWeight="700"
@@ -184,7 +185,7 @@ export function TumCarbonPhaseSvg({
           y1={Y_TOP + 16}
           x2={X_LEFT + 36}
           y2={Y_TOP + 16}
-          stroke="var(--accent-primary)"
+          stroke="#575757"
           strokeWidth="2"
           strokeDasharray="6 4"
         />
@@ -196,7 +197,7 @@ export function TumCarbonPhaseSvg({
           y1={Y_TOP + 34}
           x2={X_LEFT + 36}
           y2={Y_TOP + 34}
-          stroke="var(--accent-syngas)"
+          stroke="#be1522"
           strokeWidth="3"
         />
         <text x={X_LEFT + 42} y={Y_TOP + 38} fill="var(--text-secondary)" fontSize="11">
@@ -264,7 +265,7 @@ export function TumCarbonPhaseSvg({
   const scH = critY - Y_TOP;
 
   const tempTicks = [-120, -100, -78.5, -56.6, -20, 0, 31];
-  const pressureTicks = [0.1, 1, 5.18, 10, 73.8, 100];
+  const pressureTicks = [0.1, 1, 5.18, 10, 73.8];
 
   const opX = mapX(Math.max(tMin, Math.min(tMax, cryoTempC)));
   const opY = mapY(cryoPressureBar);
@@ -277,7 +278,7 @@ export function TumCarbonPhaseSvg({
       role="img"
       aria-label={chartCopy.ariaLabel}
     >
-      <rect x="0" y="0" width="940" height="440" fill="var(--bg-canvas)" />
+      <rect x="0" y="0" width="940" height="440" fill="#ffffff" />
 
       <text x={X_LEFT} y="28" fill="var(--text-primary)" fontSize="13" fontWeight="700">
         {chartCopy.phaseTitle}
@@ -287,9 +288,9 @@ export function TumCarbonPhaseSvg({
       </text>
 
       {/* Shaded Phase Regions */}
-      <polygon points={solidPolyPoints} fill="var(--accent-syngas)" opacity="0.11" />
-      <polygon points={liquidPolyPoints} fill="var(--accent-h2o)" opacity="0.11" />
-      <rect x={scX} y={Y_TOP} width={scW} height={scH} fill="var(--accent-thermal)" opacity="0.11" />
+      <polygon points={solidPolyPoints} fill="#be1522" opacity="0.1" />
+      <polygon points={liquidPolyPoints} fill="#1d4ed8" opacity="0.09" />
+      <rect x={scX} y={Y_TOP} width={scW} height={scH} fill="#b45309" opacity="0.09" />
 
       {/* Grid lines */}
       {pressureTicks.map((p) => {
@@ -352,13 +353,13 @@ export function TumCarbonPhaseSvg({
       <polyline
         points={buildPolyline(subPoints)}
         fill="none"
-        stroke="var(--accent-syngas)"
+        stroke="#be1522"
         strokeWidth="3"
       />
       <polyline
         points={buildPolyline(vapPoints)}
         fill="none"
-        stroke="var(--accent-h2o)"
+        stroke="#1d4ed8"
         strokeWidth="3"
       />
       <line
@@ -366,7 +367,7 @@ export function TumCarbonPhaseSvg({
         y1={tripleY}
         x2={meltTopX}
         y2={meltTopY}
-        stroke="var(--accent-primary)"
+        stroke="#262628"
         strokeWidth="2.5"
       />
       <line
@@ -374,7 +375,7 @@ export function TumCarbonPhaseSvg({
         y1={critY}
         x2={X_RIGHT}
         y2={critY}
-        stroke="var(--accent-thermal)"
+        stroke="#b45309"
         strokeDasharray="4 4"
       />
       <line
@@ -382,48 +383,51 @@ export function TumCarbonPhaseSvg({
         y1={Y_TOP}
         x2={critX}
         y2={critY}
-        stroke="var(--accent-thermal)"
+        stroke="#b45309"
         strokeDasharray="4 4"
       />
 
       {/* Region Labels */}
-      <text x={X_LEFT + 38} y="146" fill="var(--accent-syngas)" fontSize="12" fontWeight="700">
+      <text x={X_LEFT + 38} y="146" fill="#9a101b" fontSize="12" fontWeight="700">
         {chartCopy.regionSolid}
       </text>
-      <text x={(tripleX + critX) / 2 - 20} y="146" fill="var(--accent-h2o)" fontSize="12" fontWeight="700">
+      <text x={(tripleX + critX) / 2 - 20} y="146" fill="#1d4ed8" fontSize="12" fontWeight="700">
         {chartCopy.regionLiquid}
       </text>
-      <text x={X_LEFT + 280} y="328" fill="var(--text-muted)" fontSize="12" fontWeight="700">
+      <text x={X_LEFT + 280} y="328" fill="#575757" fontSize="12" fontWeight="700">
         {chartCopy.regionGas}
       </text>
-      <text x={critX + 8} y={Y_TOP + 22} fill="var(--accent-thermal)" fontSize="11.5" fontWeight="700">
+      <text x={critX + 8} y={Y_TOP + 22} fill="#b45309" fontSize="11.5" fontWeight="700">
         {chartCopy.regionSupercritical}
       </text>
 
       {/* Reference anchor dots */}
-      <circle cx={sub1AtmX} cy={sub1AtmY} r="5.5" fill="var(--accent-syngas)" stroke="var(--bg-canvas)" strokeWidth="1.5" />
+      <circle cx={sub1AtmX} cy={sub1AtmY} r="5.5" fill="#be1522" stroke="#ffffff" strokeWidth="1.5" />
       <text x={sub1AtmX - 8} y={sub1AtmY + 18} textAnchor="end" fill="var(--text-secondary)" fontSize="10.5">
         {chartCopy.markerSublimation}
       </text>
 
-      <circle cx={tripleX} cy={tripleY} r="5.5" fill="var(--accent-primary)" stroke="var(--bg-canvas)" strokeWidth="1.5" />
+      <circle cx={tripleX} cy={tripleY} r="5.5" fill="#262628" stroke="#ffffff" strokeWidth="1.5" />
       <text x={tripleX + 8} y={tripleY + 14} fill="var(--text-secondary)" fontSize="10.5">
         {chartCopy.markerTriple}
       </text>
 
-      <circle cx={critX} cy={critY} r="5.5" fill="var(--accent-h2o)" stroke="var(--bg-canvas)" strokeWidth="1.5" />
+      <circle cx={critX} cy={critY} r="5.5" fill="#1d4ed8" stroke="#ffffff" strokeWidth="1.5" />
       <text x={critX - 8} y={critY - 8} textAnchor="end" fill="var(--text-secondary)" fontSize="10.5">
         {chartCopy.markerCritical}
       </text>
 
       {/* Live Operating Point */}
-      <line x1={opX} y1={Y_TOP} x2={opX} y2={Y_BOTTOM} stroke="var(--accent-thermal)" strokeDasharray="3 3" opacity="0.7" />
-      <line x1={X_LEFT} y1={opY} x2={X_RIGHT} y2={opY} stroke="var(--accent-thermal)" strokeDasharray="3 3" opacity="0.7" />
-      <circle cx={opX} cy={opY} r="8" fill="var(--accent-thermal)" stroke="var(--bg-canvas)" strokeWidth="2.5" />
+      <line x1={opX} y1={Y_TOP} x2={opX} y2={Y_BOTTOM} stroke="#262628" strokeDasharray="3 3" opacity="0.55" />
+      <line x1={X_LEFT} y1={opY} x2={X_RIGHT} y2={opY} stroke="#262628" strokeDasharray="3 3" opacity="0.55" />
+      <circle cx={opX} cy={opY} r="8" fill="#be1522" stroke="#ffffff" strokeWidth="2.5" />
       <text
-        x={Math.min(X_RIGHT - 150, Math.max(X_LEFT + 10, opX + 12))}
-        y={Math.max(Y_TOP + 16, opY - 10)}
-        fill="var(--accent-thermal)"
+        x={Math.min(X_RIGHT - 180, Math.max(X_LEFT + 10, opX + 12))}
+        y={Math.min(Y_BOTTOM - 16, Math.max(Y_TOP + 18, opY - 12))}
+        fill="#be1522"
+        stroke="#ffffff"
+        strokeWidth="4"
+        paintOrder="stroke"
         fontFamily="var(--font-mono)"
         fontSize="11"
         fontWeight="700"

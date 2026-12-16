@@ -9,14 +9,14 @@ import { formatMassFlowKgH, formatTemperatureC } from '../../i18n/formatters';
 import type { TranslationDictionary } from '../../i18n/types';
 
 export const TUM_CARBON_STREAM_COLORS: Record<TumCarbonStreamId, string> = {
-  ambient_air: 'var(--accent-carbon)',
-  depleted_air: 'var(--text-muted)',
-  co2_wet: 'var(--accent-thermal)',
-  h2o_condensate: 'var(--accent-h2o)',
-  co2_dry: 'var(--accent-syngas)',
-  co2_dry_ice: 'var(--accent-primary)',
-  co2_recycle: 'var(--accent-sabatier)',
-  co2_stored: 'var(--accent-hydrogen)',
+  ambient_air: '#4b5563',
+  depleted_air: '#6b7280',
+  co2_wet: '#b45309',
+  h2o_condensate: '#1d4ed8',
+  co2_dry: '#be1522',
+  co2_dry_ice: '#99101b',
+  co2_recycle: '#c2410c',
+  co2_stored: '#156d45',
 };
 
 export interface TumCarbonPidSvgProps {
@@ -64,10 +64,10 @@ export function TumCarbonPidSvg({
   };
 
   const unitStroke = (id: TumCarbonStageId): string =>
-    selectedStageId === id ? 'var(--accent-primary)' : 'var(--border-strong)';
+    selectedStageId === id ? '#be1522' : '#c3c4c5';
 
   const unitFill = (id: TumCarbonStageId): string =>
-    selectedStageId === id ? 'var(--bg-surface-2)' : 'var(--bg-surface-1)';
+    selectedStageId === id ? 'rgba(190, 21, 34, 0.05)' : '#fafafa';
 
   const unitStrokeWidth = (id: TumCarbonStageId): number => (selectedStageId === id ? 2.5 : 1.5);
 
@@ -112,7 +112,7 @@ export function TumCarbonPidSvg({
         stroke={unitStroke(id)}
         strokeWidth={unitStrokeWidth(id)}
       />
-      <rect x={x} y={y} width={w} height="6" rx="3" fill={accent} opacity="0.88" />
+      <rect x={x} y={y} width={w} height="6" rx="3" fill={accent} opacity="0.92" />
       <text
         x={x + 12}
         y={y + 26}
@@ -128,7 +128,7 @@ export function TumCarbonPidSvg({
           x={x + w - 10}
           y={y + 26}
           textAnchor="end"
-          fill="var(--accent-thermal)"
+          fill="#b45309"
           fontFamily="var(--font-mono)"
           fontSize="10"
           fontWeight="700"
@@ -178,7 +178,7 @@ export function TumCarbonPidSvg({
         style={{ cursor: 'pointer' }}
         onClick={() => onToggleStreamHighlight(streamId)}
       >
-        <path d={d} fill="none" stroke={color} strokeWidth="2.5" opacity="0.35" />
+        <path d={d} fill="none" stroke={color} strokeWidth="2.5" opacity="0.32" />
         {activeFlow && (
           <path
             d={d}
@@ -214,20 +214,20 @@ export function TumCarbonPidSvg({
 
   return (
     <svg
-      viewBox="0 0 980 390"
+      viewBox="0 0 1060 400"
       className={`plant-pid-svg ${isFlowAnimated ? '' : 'plant-pid-svg--paused'}`.trim()}
       data-testid="tum-carbon-pid-svg"
       role="img"
       aria-label={pidCopy.svgAriaLabel}
     >
-      <rect x="0" y="0" width="980" height="390" fill="var(--bg-canvas)" />
+      <rect x="0" y="0" width="1060" height="400" fill="#ffffff" />
 
       {/* Subtle boundary boxes */}
       <rect
         x="16"
         y="16"
-        width="948"
-        height="358"
+        width="1028"
+        height="368"
         rx="12"
         fill="none"
         stroke="var(--border-subtle)"
@@ -235,34 +235,64 @@ export function TumCarbonPidSvg({
       />
 
       {/* Ambient air inlet -> TC-100 */}
-      {renderFlowPath('ambient_air', 'M 32 185 L 120 185', 74, 156, 'middle')}
+      {renderFlowPath('ambient_air', 'M 28 185 L 155 185', 90, 152, 'middle')}
 
       {/* Exhaust depleted air up from TC-100 */}
-      {renderFlowPath('depleted_air', 'M 205 138 L 205 58', 216, 80, 'start')}
+      {renderFlowPath('depleted_air', 'M 232 138 L 232 58', 244, 82, 'start')}
 
       {/* Wet CO2 TC-100 -> TC-200 */}
-      {renderFlowPath('co2_wet', 'M 290 185 L 350 185', 320, 156, 'middle')}
+      <line
+        x1="358"
+        y1="185"
+        x2="358"
+        y2="244"
+        stroke="#b45309"
+        strokeWidth="1"
+        strokeDasharray="2 3"
+        opacity="0.65"
+      />
+      {renderFlowPath('co2_wet', 'M 310 185 L 405 185', 358, 258, 'middle')}
 
       {/* Condensate H2O down from TC-200 */}
-      {renderFlowPath('h2o_condensate', 'M 435 232 L 435 325', 446, 286, 'start')}
+      {renderFlowPath('h2o_condensate', 'M 482 232 L 482 330', 494, 294, 'start')}
 
       {/* Dried CO2 TC-200 -> TC-300 */}
-      {renderFlowPath('co2_dry', 'M 520 185 L 580 185', 550, 156, 'middle')}
+      <line
+        x1="608"
+        y1="185"
+        x2="608"
+        y2="244"
+        stroke="#be1522"
+        strokeWidth="1"
+        strokeDasharray="2 3"
+        opacity="0.65"
+      />
+      {renderFlowPath('co2_dry', 'M 560 185 L 655 185', 608, 258, 'middle')}
 
       {/* Recycle slip loop from TC-300 -> TC-200 */}
       {renderFlowPath(
         'co2_recycle',
-        'M 665 138 L 665 78 L 435 78 L 435 138',
-        550,
-        52,
+        'M 732 138 L 732 78 L 482 78 L 482 138',
+        608,
+        50,
         'middle',
       )}
 
       {/* Dry ice CO2(s) TC-300 -> TC-400 */}
-      {renderFlowPath('co2_dry_ice', 'M 750 185 L 800 185', 775, 156, 'middle')}
+      <line
+        x1="855"
+        y1="185"
+        x2="855"
+        y2="244"
+        stroke="#99101b"
+        strokeWidth="1"
+        strokeDasharray="2 3"
+        opacity="0.65"
+      />
+      {renderFlowPath('co2_dry_ice', 'M 810 185 L 900 185', 855, 258, 'middle')}
 
       {/* Stored CO2(s) out from TC-400 */}
-      {renderFlowPath('co2_stored', 'M 885 232 L 885 325', 874, 286, 'end')}
+      {renderFlowPath('co2_stored', 'M 970 232 L 970 330', 958, 294, 'end')}
 
       {/* Process Units TC-100 .. TC-400 */}
       {renderUnit(
@@ -270,11 +300,11 @@ export function TumCarbonPidSvg({
         'TC-100',
         stageCopy['dac-intake'].shortName,
         'CO₂, N₂, O₂, H₂O',
-        120,
+        155,
         138,
-        170,
+        155,
         94,
-        'var(--accent-primary)',
+        '#262628',
       )}
 
       {renderUnit(
@@ -282,11 +312,11 @@ export function TumCarbonPidSvg({
         'TC-200',
         stageCopy['co2-separation'].shortName,
         'CO₂(g) + H₂O(l)',
-        350,
+        405,
         138,
-        170,
+        155,
         94,
-        'var(--accent-thermal)',
+        '#b45309',
       )}
 
       {renderUnit(
@@ -294,11 +324,11 @@ export function TumCarbonPidSvg({
         'TC-300',
         stageCopy['dry-ice-capture'].shortName,
         'CO₂(g) ⇌ CO₂(s)',
-        580,
+        655,
         138,
-        170,
+        155,
         94,
-        'var(--accent-syngas)',
+        '#be1522',
         dryIceYieldPct <= 0 ? '0% CO₂(s)' : undefined,
       )}
 
@@ -307,21 +337,21 @@ export function TumCarbonPidSvg({
         'TC-400',
         stageCopy['permanent-storage'].shortName,
         'CO₂(s) → Sink',
-        800,
+        900,
         138,
-        150,
+        140,
         94,
-        'var(--accent-hydrogen)',
+        '#156d45',
       )}
 
       {/* Boundary Annotations */}
-      <text x="205" y="44" textAnchor="middle" fill="var(--text-muted)" fontSize="11">
+      <text x="232" y="44" textAnchor="middle" fill="var(--text-muted)" fontSize="11">
         {pidCopy.exhaustLabel}
       </text>
-      <text x="435" y="346" textAnchor="middle" fill="var(--text-muted)" fontSize="11">
+      <text x="482" y="352" textAnchor="middle" fill="var(--text-muted)" fontSize="11">
         {pidCopy.condensateLabel}
       </text>
-      <text x="885" y="346" textAnchor="middle" fill="var(--text-muted)" fontSize="11">
+      <text x="970" y="352" textAnchor="middle" fill="var(--text-muted)" fontSize="11">
         {pidCopy.sinkLabel}
       </text>
     </svg>

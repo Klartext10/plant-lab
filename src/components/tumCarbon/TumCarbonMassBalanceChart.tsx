@@ -23,31 +23,31 @@ export function TumCarbonMassBalanceChart({
       key: 'captured',
       label: outCopy.co2CapturedLabel,
       value: massBalance.co2CapturedKgPerHr,
-      color: 'var(--accent-thermal)',
+      color: '#262628',
     },
     {
       key: 'dry-ice',
       label: outCopy.dryIceLabel,
       value: massBalance.dryIceKgPerHr,
-      color: 'var(--accent-syngas)',
+      color: '#be1522',
     },
     {
       key: 'stored',
       label: outCopy.storedCo2Label,
       value: massBalance.storedCo2KgPerHr,
-      color: 'var(--accent-hydrogen)',
+      color: '#156d45',
     },
     {
       key: 'recycle',
       label: outCopy.recycleSlipLabel,
       value: massBalance.co2RecycleSlipKgPerHr,
-      color: 'var(--accent-sabatier)',
+      color: '#b45309',
     },
     {
       key: 'loss',
       label: outCopy.handlingLossLabel,
       value: massBalance.handlingLossKgPerHr,
-      color: 'var(--accent-danger)',
+      color: '#9a101b',
     },
   ];
 
@@ -58,13 +58,13 @@ export function TumCarbonMassBalanceChart({
       key: 'co2',
       label: outCopy.co2CapturedLabel,
       value: massBalance.co2CapturedKgPerHr,
-      color: 'var(--accent-primary)',
+      color: '#be1522',
     },
     {
       key: 'h2o',
       label: outCopy.h2oCondensateLabel,
       value: massBalance.h2oCondensateKgPerHr,
-      color: 'var(--accent-h2o)',
+      color: '#1d4ed8',
     },
   ];
   const maxMoisture = Math.max(0.01, ...moistureBars.map((item) => item.value));

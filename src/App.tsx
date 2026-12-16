@@ -38,7 +38,7 @@ function AppShell() {
 
   if (activeRoute === 'tum-carbon') {
     return (
-      <div className="workbench-app" data-testid="tum-carbon-workbench">
+      <div className="workbench-app tum-carbon-theme" data-testid="tum-carbon-workbench">
         <a className="skip-link" href="#main-content">
           {t.shell.common.skipToContent}
         </a>

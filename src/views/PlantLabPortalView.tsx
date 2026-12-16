@@ -347,9 +347,35 @@ export function PlantLabPortalView() {
           </div>
 
           <div className="portal-cards-grid">
-            <article className="portal-card" data-testid="portal-card-tum-carbon">
+            <article
+              className="portal-card portal-card--tum-carbon"
+              data-testid="portal-card-tum-carbon"
+            >
               <div className="portal-card__top">
-                <span className="portal-card__code">{tumCarbonPortal.code}</span>
+                <span className="portal-tum-carbon-badge-row">
+                  <svg
+                    className="portal-tum-carbon-emblem"
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <line
+                      x1="6"
+                      y1="17"
+                      x2="18"
+                      y2="7"
+                      stroke="#be1522"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                    />
+                    <circle cx="6" cy="17" r="3" fill="#be1522" />
+                    <circle cx="12" cy="12" r="3.6" fill="#be1522" />
+                    <circle cx="18" cy="7" r="3" fill="#be1522" />
+                  </svg>
+                  <span className="portal-card__code">{tumCarbonPortal.code}</span>
+                </span>
                 <span className="badge badge--syngas" data-testid="portal-status-tum-carbon">
                   {tumCarbonPortal.statusBadge}
                 </span>

@@ -34,25 +34,32 @@ export function TumCarbonHeader() {
         <div className="workbench-header__brand">
           <svg
             className="brand-emblem"
-            width="32"
-            height="32"
-            viewBox="0 0 32 32"
+            width="34"
+            height="34"
+            viewBox="0 0 34 34"
             fill="none"
             aria-hidden="true"
           >
-            <polygon
-              points="16,2 28,9 28,23 16,30 4,23 4,9"
-              stroke="var(--accent-syngas)"
-              strokeWidth="1.75"
-              fill="var(--surface-syngas-soft)"
-            />
-            <polygon
-              points="16,8 23,12 23,20 16,24 9,20 9,12"
-              stroke="var(--accent-primary)"
+            <circle
+              cx="17"
+              cy="17"
+              r="15.5"
+              fill="#ffffff"
+              stroke="#e2e4e8"
               strokeWidth="1.25"
-              fill="none"
             />
-            <circle cx="16" cy="16" r="2.75" fill="var(--accent-syngas)" />
+            <line
+              x1="9.5"
+              y1="23.5"
+              x2="24.5"
+              y2="10.5"
+              stroke="#be1522"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+            />
+            <circle cx="9.5" cy="23.5" r="3.4" fill="#be1522" />
+            <circle cx="17" cy="17" r="4.2" fill="#be1522" />
+            <circle cx="24.5" cy="10.5" r="3.4" fill="#be1522" />
           </svg>
           <div className="brand-text">
             <span className="brand-wordmark">{brandCopy.name}</span>

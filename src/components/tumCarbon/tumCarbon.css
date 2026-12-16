@@ -1,8 +1,290 @@
+/* Scoped Official Red-White Editorial Branding for TUM Carbon (tumcarbon.com reference) */
+.tum-carbon-theme,
+[data-theme='dark'] .tum-carbon-theme,
+[data-theme='light'] .tum-carbon-theme {
+  color-scheme: light;
+
+  --font-sans: 'Red Hat Display', 'IBM Plex Sans', 'Liberation Sans', system-ui, -apple-system,
+    sans-serif;
+
+  --bg-canvas: #f7f7f8;
+  --bg-surface-1: #ffffff;
+  --bg-surface-2: #fafafa;
+  --bg-surface-3: #f0f1f3;
+  --bg-header: rgba(255, 255, 255, 0.96);
+
+  --border-subtle: #e2e4e8;
+  --border-strong: #c3c4c5;
+
+  --text-primary: #1a1d21;
+  --text-secondary: #3f434a;
+  --text-muted: #575757;
+  --text-on-accent: #ffffff;
+
+  --accent-primary: #be1522;
+  --accent-primary-hover: #9a101b;
+  --accent-syngas: #be1522;
+  --accent-hydrogen: #156d45;
+  --accent-thermal: #b45309;
+  --accent-carbon: #3f434a;
+  --accent-sabatier: #c2410c;
+  --accent-h2o: #1d4ed8;
+  --accent-heat: #be1522;
+  --accent-danger: #be1522;
+
+  --surface-primary-soft: rgba(190, 21, 34, 0.08);
+  --surface-syngas-soft: rgba(190, 21, 34, 0.08);
+  --surface-hydrogen-soft: rgba(21, 109, 69, 0.09);
+  --surface-thermal-soft: #fffbeb;
+  --surface-danger-soft: #fef2f2;
+
+  --focus-ring: #be1522;
+  --shadow-panel: 0 1px 2px rgba(26, 29, 33, 0.04);
+
+  --radius-lg: 16px;
+  --radius-md: 10px;
+  --radius-sm: 6px;
+
+  font-family: var(--font-sans);
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+}
+
+.tum-carbon-theme .workbench-header {
+  background: var(--bg-header);
+  border-top: 3px solid #be1522;
+  border-bottom: 1px solid #e2e4e8;
+  backdrop-filter: blur(8px);
+}
+
+.tum-carbon-theme .brand-wordmark {
+  font-family: var(--font-sans);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #1a1d21;
+}
+
+.tum-carbon-theme .brand-subtitle {
+  color: #575757;
+}
+
+.tum-carbon-theme .reference-badge {
+  border-radius: 999px;
+  background: rgba(190, 21, 34, 0.08);
+  border: 1px solid rgba(190, 21, 34, 0.28);
+  color: #9a101b;
+  padding: 4px 12px;
+  white-space: normal;
+  max-width: 100%;
+  line-height: 1.35;
+}
+
+.tum-carbon-theme .kpi-header {
+  background: #ffffff;
+  border-bottom: 1px solid #e2e4e8;
+}
+
+.tum-carbon-theme .metric-card {
+  background: #fafafa;
+  border: 1px solid #e2e4e8;
+  border-top: 2px solid #c3c4c5;
+  border-radius: 12px;
+}
+
+.tum-carbon-theme .metric-card__header {
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+
+.tum-carbon-theme .metric-card__label {
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.tum-carbon-theme .metric-card[data-tone='positive'] {
+  border-top-color: #156d45;
+}
+
+.tum-carbon-theme .metric-card[data-tone='warning'] {
+  border-top-color: #b45309;
+}
+
+.tum-carbon-theme .metric-card[data-tone='danger'] {
+  border-top-color: #be1522;
+  background: #fef2f2;
+}
+
+.tum-carbon-theme .metric-card__value {
+  color: #1a1d21;
+}
+
+.tum-carbon-theme .workbench-nav {
+  background: #ffffff;
+  border: 1px solid #e2e4e8;
+  border-radius: 16px;
+}
+
+.tum-carbon-theme .workbench-nav__back {
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid #c3c4c5;
+  color: #262628;
+}
+
+.tum-carbon-theme .workbench-nav__back:hover {
+  background: #fafafa;
+  border-color: #be1522;
+  color: #be1522;
+}
+
+.tum-carbon-theme .workbench-nav__tab {
+  border-radius: 10px;
+  color: #3f434a;
+}
+
+.tum-carbon-theme .workbench-nav__tab:hover {
+  background: #fafafa;
+  color: #1a1d21;
+}
+
+.tum-carbon-theme .workbench-nav__tab[aria-selected='true'] {
+  background: rgba(190, 21, 34, 0.08);
+  border-color: #be1522;
+  color: #1a1d21;
+}
+
+.tum-carbon-theme .workbench-nav__tab-icon {
+  color: #be1522;
+}
+
+.tum-carbon-theme .btn,
+.tum-carbon-theme .segmented-btn,
+.tum-carbon-theme .stream-chip {
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid #c3c4c5;
+  color: #262628;
+  padding: 0 14px;
+}
+
+.tum-carbon-theme .stream-chip {
+  padding: 6px 14px;
+}
+
+.tum-carbon-theme .btn:hover,
+.tum-carbon-theme .segmented-btn:hover,
+.tum-carbon-theme .stream-chip:hover {
+  background: #f4f5f7;
+  border-color: #262628;
+  color: #1a1d21;
+}
+
+.tum-carbon-theme .btn--primary,
+.tum-carbon-theme .segmented-btn[aria-pressed='true'],
+.tum-carbon-theme .segmented-btn[aria-checked='true'],
+.tum-carbon-theme .segmented-btn[aria-selected='true'],
+.tum-carbon-theme .stream-chip[aria-pressed='true'] {
+  background: #be1522;
+  border-color: #be1522;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.tum-carbon-theme .btn--primary:hover {
+  background: #9a101b;
+  border-color: #9a101b;
+  color: #ffffff;
+}
+
+.tum-carbon-theme .badge {
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 11.5px;
+  background: #fafafa;
+  border-color: #d8dade;
+  color: #3f434a;
+}
+
+.tum-carbon-theme .badge--syngas {
+  background: rgba(190, 21, 34, 0.08);
+  border-color: rgba(190, 21, 34, 0.3);
+  color: #9a101b;
+}
+
+.tum-carbon-theme .badge--thermal {
+  background: #fffbeb;
+  border-color: #d97706;
+  color: #92400e;
+}
+
+.tum-carbon-theme .badge--hydrogen {
+  background: rgba(21, 109, 69, 0.09);
+  border-color: #156d45;
+  color: #156d45;
+}
+
+.tum-carbon-theme .badge--danger {
+  background: #fef2f2;
+  border-color: #be1522;
+  color: #9a101b;
+}
+
+.tum-carbon-theme .panel {
+  background: #ffffff;
+  border: 1px solid #e2e4e8;
+  border-radius: 16px;
+}
+
+.tum-carbon-theme .panel--inset {
+  background: #fafafa;
+}
+
+.tum-carbon-theme .preset-card {
+  background: #fafafa;
+  border: 1px solid #e2e4e8;
+  border-radius: 12px;
+}
+
+.tum-carbon-theme .preset-card:hover {
+  background: #f4f5f7;
+  border-color: #c3c4c5;
+}
+
+.tum-carbon-theme .preset-card[aria-pressed='true'] {
+  background: rgba(190, 21, 34, 0.07);
+  border-color: #be1522;
+}
+
+.tum-carbon-theme .preset-card__meta,
+.tum-carbon-theme .control-group__value,
+.tum-carbon-theme .thermo-temp-value {
+  color: #be1522;
+}
+
+.tum-carbon-theme input[type='range'] {
+  accent-color: #be1522;
+}
+
+.tum-carbon-theme .alert-banner {
+  background: #fef2f2;
+  border: 1px solid #be1522;
+  border-left: 4px solid #be1522;
+  border-radius: 12px;
+  color: #1a1d21;
+}
+
+.tum-carbon-theme .plant-pid-svg,
+.tum-carbon-theme .thermo-chart-svg {
+  background: #ffffff;
+  border: 1px solid #e2e4e8;
+  border-radius: 12px;
+}
+
 .tc-disclaimer {
-  border: 1px solid var(--accent-thermal);
-  border-left: 4px solid var(--accent-thermal);
-  background: var(--surface-thermal-soft);
-  border-radius: var(--radius-lg);
+  border: 1px solid rgba(190, 21, 34, 0.25);
+  border-left: 4px solid #be1522;
+  background: #ffffff;
+  border-radius: 14px;
   padding: var(--space-3) var(--space-4);
   display: flex;
   flex-direction: column;
@@ -26,7 +308,7 @@
 .tc-disclaimer__body {
   margin: 0;
   font-size: 13px;
-  line-height: 1.5;
+  line-height: 1.55;
   color: var(--text-secondary);
 }
 
@@ -38,14 +320,16 @@
 
 .tc-section__heading {
   margin: 0;
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 700;
+  letter-spacing: -0.01em;
   color: var(--text-primary);
 }
 
 .tc-section__intro {
   margin: 0;
-  font-size: 13px;
+  font-size: 13.5px;
+  line-height: 1.55;
   color: var(--text-secondary);
   max-width: 76ch;
 }
@@ -95,8 +379,8 @@
 .tc-slot-card {
   background: var(--bg-surface-1);
   border: 1px solid var(--border-subtle);
-  border-top: 2px solid var(--border-strong);
-  border-radius: var(--radius-lg);
+  border-top: 3px solid var(--border-strong);
+  border-radius: 16px;
   padding: var(--space-3);
   box-shadow: var(--shadow-panel);
   display: flex;
@@ -106,11 +390,11 @@
 }
 
 .tc-slot-card--placeholder {
-  border-top-color: var(--accent-thermal);
+  border-top-color: #b45309;
 }
 
 .tc-slot-card--vision {
-  border-top-color: var(--accent-syngas);
+  border-top-color: #be1522;
 }
 
 .tc-slot-card__top {
@@ -132,7 +416,7 @@
   font-family: var(--font-mono);
   font-size: 16px;
   font-weight: 700;
-  color: var(--accent-thermal);
+  color: #b45309;
 }
 
 .tc-slot-card__unit {
@@ -143,8 +427,8 @@
 
 .tc-slot-card__hint {
   margin: 0;
-  font-size: 12px;
-  line-height: 1.45;
+  font-size: 12.5px;
+  line-height: 1.5;
   color: var(--text-secondary);
 }
 
@@ -182,7 +466,7 @@
 .tc-stage-btn {
   text-align: left;
   padding: var(--space-3);
-  border-radius: var(--radius-lg);
+  border-radius: 14px;
   border: 1px solid var(--border-subtle);
   background: var(--bg-surface-1);
   color: var(--text-primary);
@@ -200,8 +484,8 @@
 }
 
 .tc-stage-btn[aria-pressed='true'] {
-  background: var(--surface-primary-soft);
-  border-color: var(--accent-primary);
+  background: rgba(190, 21, 34, 0.06);
+  border: 1.5px solid #be1522;
   box-shadow: var(--shadow-panel);
 }
 
@@ -216,7 +500,7 @@
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 700;
-  color: var(--accent-primary);
+  color: #be1522;
 }
 
 .tc-stage-btn__order {
@@ -241,8 +525,8 @@
 .tc-inspector {
   background: var(--bg-surface-1);
   border: 1px solid var(--border-subtle);
-  border-top: 3px solid var(--accent-primary);
-  border-radius: var(--radius-lg);
+  border-top: 3px solid #be1522;
+  border-radius: 16px;
   padding: var(--space-4);
   box-shadow: var(--shadow-panel);
   display: flex;
@@ -281,7 +565,7 @@
 .tc-kv-item {
   background: var(--bg-surface-2);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
+  border-radius: 10px;
   padding: var(--space-3);
   display: flex;
   flex-direction: column;
@@ -299,7 +583,7 @@
 .tc-kv-item dd {
   margin: 0;
   font-size: 13px;
-  line-height: 1.45;
+  line-height: 1.5;
   color: var(--text-primary);
 }
 
@@ -312,8 +596,8 @@
 .tc-subteam-card {
   background: var(--bg-surface-1);
   border: 1px solid var(--border-subtle);
-  border-top: 3px solid var(--accent-syngas);
-  border-radius: var(--radius-lg);
+  border-top: 3px solid #be1522;
+  border-radius: 16px;
   padding: var(--space-4);
   box-shadow: var(--shadow-panel);
   display: flex;
@@ -328,7 +612,7 @@
   flex-direction: column;
   gap: 6px;
   font-size: 13px;
-  line-height: 1.45;
+  line-height: 1.5;
   color: var(--text-secondary);
 }
 
@@ -368,3 +652,15 @@
   transition: width 180ms ease;
 }
 
+@media (max-width: 639px) {
+  .tum-carbon-theme .workbench-header__controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .tum-carbon-theme .tc-inspector,
+  .tum-carbon-theme .tc-subteam-card,
+  .tum-carbon-theme .panel {
+    padding: var(--space-3);
+  }
+}

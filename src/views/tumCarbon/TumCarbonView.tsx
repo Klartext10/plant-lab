@@ -85,7 +85,7 @@ export function TumCarbonView() {
     <div className="view-shell">
       <aside className="tc-disclaimer" data-testid="tum-carbon-disclaimer" role="note">
         <div className="tc-disclaimer__head">
-          <AlertTriangle size={16} aria-hidden="true" style={{ color: 'var(--accent-thermal)' }} />
+          <AlertTriangle size={16} aria-hidden="true" style={{ color: 'var(--accent-primary)' }} />
           <span className="badge badge--thermal">{copy.disclaimer.badge}</span>
           <h2 className="tc-disclaimer__title">
             <ChemText text={copy.disclaimer.title} />
