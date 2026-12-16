@@ -1,11 +1,13 @@
+import type { TumCarbonTabId } from '../domain/tumCarbonModel';
 import type { WorkbenchTabId } from '../domain/types';
 
-export type AppRouteId = 'portal' | 'bosch' | 'linde';
+export type AppRouteId = 'portal' | 'bosch' | 'linde' | 'tum-carbon';
 export type LindeTabId = Exclude<WorkbenchTabId, 'briefing'>;
 
 export interface ResolvedAppRoute {
   route: AppRouteId;
   tab: WorkbenchTabId;
+  tumCarbonTab?: TumCarbonTabId;
 }
 
 const BOSCH_TAB_SUBPATHS: Record<WorkbenchTabId, string> = {
@@ -25,6 +27,12 @@ const LINDE_TAB_SUBPATHS: Record<LindeTabId, string> = {
   comparison: '/linde/comparison',
 };
 
+const TUM_CARBON_TAB_SUBPATHS: Record<TumCarbonTabId, string> = {
+  overview: '/tum-carbon',
+  pathway: '/tum-carbon/pathway',
+  subteams: '/tum-carbon/subteams',
+};
+
 export function buildBoschTabPath(tab: WorkbenchTabId): string {
   return BOSCH_TAB_SUBPATHS[tab];
 }
@@ -36,8 +44,31 @@ export function buildLindeTabPath(tab: WorkbenchTabId): string {
   return LINDE_TAB_SUBPATHS[tab];
 }
 
+export function buildTumCarbonTabPath(tab: TumCarbonTabId): string {
+  return TUM_CARBON_TAB_SUBPATHS[tab];
+}
+
 export function coerceLindeTab(tab: WorkbenchTabId): LindeTabId {
   return tab === 'briefing' ? 'plant-explorer' : tab;
+}
+
+export function resolveTumCarbonTab(pathname?: string, search?: string): TumCarbonTabId {
+  const rawPath = pathname ?? (typeof window !== 'undefined' ? window.location.pathname : '/');
+  const rawSearch = search ?? (typeof window !== 'undefined' ? window.location.search : '');
+
+  const normalizedPath = rawPath.trim().replace(/\/+$/, '').toLowerCase() || '/';
+  const tabParam = new URLSearchParams(rawSearch).get('tab')?.trim().toLowerCase();
+
+  if (tabParam === 'overview' || tabParam === 'pathway' || tabParam === 'subteams') {
+    return tabParam;
+  }
+  if (normalizedPath === '/tum-carbon/pathway') {
+    return 'pathway';
+  }
+  if (normalizedPath === '/tum-carbon/subteams') {
+    return 'subteams';
+  }
+  return 'overview';
 }
 
 export function resolveInitialTab(pathname?: string, search?: string): WorkbenchTabId {
@@ -90,6 +121,14 @@ export function resolveRouteFromLocation(pathname?: string, search?: string): Re
 
   const normalizedPath = rawPath.trim().replace(/\/+$/, '').toLowerCase() || '/';
   const tabParam = new URLSearchParams(rawSearch).get('tab')?.trim().toLowerCase();
+
+  if (normalizedPath === '/tum-carbon' || normalizedPath.startsWith('/tum-carbon/')) {
+    return {
+      route: 'tum-carbon',
+      tab: 'plant-explorer',
+      tumCarbonTab: resolveTumCarbonTab(pathname, search),
+    };
+  }
 
   if (normalizedPath === '/linde' || normalizedPath.startsWith('/linde/')) {
     return {

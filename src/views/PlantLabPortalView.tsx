@@ -6,8 +6,18 @@ import { ChemText } from '../components/common/ChemText';
 import '../components/portal/portal.css';
 
 export function PlantLabPortalView() {
-  const { lang, setLang, theme, toggleTheme, navigateToBosch, navigateToLinde, t } = useWorkbench();
+  const {
+    lang,
+    setLang,
+    theme,
+    toggleTheme,
+    navigateToBosch,
+    navigateToLinde,
+    navigateToTumCarbon,
+    t,
+  } = useWorkbench();
   const portalCopy = t.shell.portal;
+  const tumCarbonPortal = t.tumCarbon.portalCard;
 
   const deButtonRef = useRef<HTMLButtonElement | null>(null);
   const enButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -323,6 +333,107 @@ export function PlantLabPortalView() {
                 </article>
               );
             })}
+          </div>
+        </section>
+
+        <section
+          aria-labelledby="heading-portal-initiatives"
+          data-testid="portal-tum-carbon-section"
+        >
+          <div className="portal-section-head">
+            <h2 id="heading-portal-initiatives" className="portal-section-title">
+              <ChemText text={tumCarbonPortal.sectionHeading} />
+            </h2>
+          </div>
+
+          <div className="portal-cards-grid">
+            <article className="portal-card" data-testid="portal-card-tum-carbon">
+              <div className="portal-card__top">
+                <span className="portal-card__code">{tumCarbonPortal.code}</span>
+                <span className="badge badge--syngas" data-testid="portal-status-tum-carbon">
+                  {tumCarbonPortal.statusBadge}
+                </span>
+              </div>
+
+              <div>
+                <h3 className="portal-card__title">
+                  <ChemText text={tumCarbonPortal.title} />
+                </h3>
+                <p className="portal-card__subtitle">
+                  <ChemText text={tumCarbonPortal.subtitle} />
+                </p>
+              </div>
+
+              <div className="portal-card__formula">
+                <span className="portal-card__eq">
+                  <ChemText text={tumCarbonPortal.formulaUnicode} />
+                </span>
+                <span className="portal-card__envelope">
+                  <ChemText text={tumCarbonPortal.envelopeHint} />
+                </span>
+              </div>
+
+              <dl className="portal-card__specs" data-testid="portal-specs-tum-carbon">
+                <div className="portal-spec-item">
+                  <dt className="portal-spec-item__label">
+                    {tumCarbonPortal.specs.pathwayLabel}
+                  </dt>
+                  <dd className="portal-spec-item__value">
+                    <ChemText text={tumCarbonPortal.specs.pathwayValue} />
+                  </dd>
+                </div>
+                <div className="portal-spec-item">
+                  <dt className="portal-spec-item__label">
+                    {tumCarbonPortal.specs.sublimationLabel}
+                  </dt>
+                  <dd className="portal-spec-item__value mono tabular-nums">
+                    <ChemText text={tumCarbonPortal.specs.sublimationValue} />
+                  </dd>
+                </div>
+                <div className="portal-spec-item">
+                  <dt className="portal-spec-item__label">
+                    {tumCarbonPortal.specs.targetLabel}
+                  </dt>
+                  <dd className="portal-spec-item__value mono tabular-nums">
+                    <ChemText text={tumCarbonPortal.specs.targetValue} />
+                  </dd>
+                </div>
+                <div className="portal-spec-item">
+                  <dt className="portal-spec-item__label">
+                    {tumCarbonPortal.specs.statusLabel}
+                  </dt>
+                  <dd className="portal-spec-item__value">
+                    <ChemText text={tumCarbonPortal.specs.statusValue} />
+                  </dd>
+                </div>
+              </dl>
+
+              <p className="portal-card__desc">
+                <ChemText text={tumCarbonPortal.description} />
+              </p>
+
+              <div className="portal-card__tags">
+                {tumCarbonPortal.tags.map((tag) => (
+                  <span key={tag} className="portal-card__tag">
+                    <ChemText text={tag} />
+                  </span>
+                ))}
+              </div>
+
+              <div className="portal-card__footer">
+                <button
+                  type="button"
+                  data-testid="portal-open-tum-carbon"
+                  className="btn btn--primary portal-card__cta"
+                  onClick={() => navigateToTumCarbon('overview')}
+                >
+                  <span>
+                    <ChemText text={tumCarbonPortal.ctaLabel} />
+                  </span>
+                  <ArrowRight size={16} aria-hidden="true" />
+                </button>
+              </div>
+            </article>
           </div>
         </section>
 

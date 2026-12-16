@@ -572,6 +572,7 @@ export interface Plant3DTranslations {
 }
 
 import type { LindeTranslations } from './lindeTypes';
+import type { TumCarbonTranslations } from './tumCarbonTypes';
 
 export interface TranslationDictionary {
   shell: ShellTranslations;
@@ -579,4 +580,5 @@ export interface TranslationDictionary {
   thermoMatrixBriefing: ThermoMatrixBriefingTranslations;
   plant3d: Plant3DTranslations;
   linde: LindeTranslations;
+  tumCarbon: TumCarbonTranslations;
 }

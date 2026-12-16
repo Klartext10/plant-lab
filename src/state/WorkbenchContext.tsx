@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import type { TumCarbonTabId } from '../domain/tumCarbonModel';
 import type { Language, ThemeMode, WorkbenchTabId } from '../domain/types';
 import { de } from '../i18n/de';
 import { en } from '../i18n/en';
@@ -14,6 +15,7 @@ import type { TranslationDictionary } from '../i18n/types';
 import {
   buildBoschTabPath,
   buildLindeTabPath,
+  buildTumCarbonTabPath,
   coerceLindeTab,
   resolveInitialTab,
   resolveRouteFromLocation,
@@ -70,7 +72,7 @@ function buildUrlWithPreservedParams(targetPath: string): string {
   if (typeof window === 'undefined') return targetPath;
   const params = new URLSearchParams(window.location.search);
   params.delete('tab');
-  if (targetPath === '/') {
+  if (targetPath === '/' || targetPath.startsWith('/tum-carbon')) {
     for (const key of BOSCH_URL_PARAM_KEYS) {
       params.delete(key);
     }
@@ -102,10 +104,13 @@ function pushAppUrl(targetPath: string): void {
 export interface WorkbenchContextValue {
   activeRoute: AppRouteId;
   activeTab: WorkbenchTabId;
+  activeTumCarbonTab: TumCarbonTabId;
   setActiveTab: (tab: WorkbenchTabId) => void;
+  setActiveTumCarbonTab: (tab: TumCarbonTabId) => void;
   navigateToPortal: () => void;
   navigateToBosch: (tab?: WorkbenchTabId) => void;
   navigateToLinde: (tab?: LindeTabId) => void;
+  navigateToTumCarbon: (tab?: TumCarbonTabId) => void;
   lang: Language;
   setLang: (lang: Language) => void;
   theme: ThemeMode;
@@ -120,6 +125,9 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
   const [initialResolved] = useState(() => resolveRouteFromLocation());
   const [activeRoute, setActiveRoute] = useState<AppRouteId>(initialResolved.route);
   const [activeTab, setActiveTabState] = useState<WorkbenchTabId>(initialResolved.tab);
+  const [activeTumCarbonTab, setActiveTumCarbonTabState] = useState<TumCarbonTabId>(
+    initialResolved.tumCarbonTab ?? 'overview',
+  );
   const [lang, setLang] = useState<Language>(() => resolveInitialLang());
   const [theme, setTheme] = useState<ThemeMode>(() => resolveInitialTheme());
 
@@ -130,6 +138,7 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
       const resolved = resolveRouteFromLocation();
       setActiveRoute(resolved.route);
       setActiveTabState(resolved.tab);
+      setActiveTumCarbonTabState(resolved.tumCarbonTab ?? 'overview');
     };
     window.addEventListener('popstate', handlePopState);
     return () => {
@@ -144,9 +153,18 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
         ? t.shell.portal.htmlTitle
         : activeRoute === 'linde'
           ? t.linde.meta.htmlTitle
-          : t.shell.meta.htmlTitle;
+          : activeRoute === 'tum-carbon'
+            ? t.tumCarbon.meta.htmlTitle
+            : t.shell.meta.htmlTitle;
     safeSetStorage(LANG_STORAGE_KEY, lang);
-  }, [activeRoute, lang, t.linde.meta.htmlTitle, t.shell.meta.htmlTitle, t.shell.portal.htmlTitle]);
+  }, [
+    activeRoute,
+    lang,
+    t.linde.meta.htmlTitle,
+    t.shell.meta.htmlTitle,
+    t.shell.portal.htmlTitle,
+    t.tumCarbon.meta.htmlTitle,
+  ]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -170,6 +188,12 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     [activeRoute],
   );
 
+  const setActiveTumCarbonTab = useCallback((tab: TumCarbonTabId) => {
+    setActiveRoute('tum-carbon');
+    setActiveTumCarbonTabState(tab);
+    pushAppUrl(buildTumCarbonTabPath(tab));
+  }, []);
+
   const navigateToPortal = useCallback(() => {
     setActiveRoute('portal');
     pushAppUrl('/');
@@ -188,6 +212,12 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     pushAppUrl(buildLindeTabPath(nextTab));
   }, []);
 
+  const navigateToTumCarbon = useCallback((tab: TumCarbonTabId = 'overview') => {
+    setActiveRoute('tum-carbon');
+    setActiveTumCarbonTabState(tab);
+    pushAppUrl(buildTumCarbonTabPath(tab));
+  }, []);
+
   const toggleTheme = useCallback(() => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   }, []);
@@ -196,10 +226,13 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     () => ({
       activeRoute,
       activeTab,
+      activeTumCarbonTab,
       setActiveTab,
+      setActiveTumCarbonTab,
       navigateToPortal,
       navigateToBosch,
       navigateToLinde,
+      navigateToTumCarbon,
       lang,
       setLang,
       theme,
@@ -210,10 +243,13 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     [
       activeRoute,
       activeTab,
+      activeTumCarbonTab,
       setActiveTab,
+      setActiveTumCarbonTab,
       navigateToPortal,
       navigateToBosch,
       navigateToLinde,
+      navigateToTumCarbon,
       lang,
       theme,
       toggleTheme,

@@ -10,6 +10,8 @@ import { LindeHeader } from './components/linde/LindeHeader';
 import { LindeLiveKpiHeader } from './components/linde/LindeLiveKpiHeader';
 import { LindeNav } from './components/linde/LindeNav';
 import { Plant3DErrorBoundary } from './components/plant3d/Plant3DErrorBoundary';
+import { TumCarbonHeader } from './components/tumCarbon/TumCarbonHeader';
+import { TumCarbonNav } from './components/tumCarbon/TumCarbonNav';
 import { BriefingView } from './views/BriefingView';
 import { ComparisonView } from './views/ComparisonView';
 import { PlantExplorerView } from './views/PlantExplorerView';
@@ -20,15 +22,41 @@ import { LindeComparisonView } from './views/linde/LindeComparisonView';
 import { LindePlantExplorerView } from './views/linde/LindePlantExplorerView';
 import { LindeSimulatorView } from './views/linde/LindeSimulatorView';
 import { LindeThermodynamicsView } from './views/linde/LindeThermodynamicsView';
+import { TumCarbonView } from './views/tumCarbon/TumCarbonView';
 
 const Plant3DView = lazy(() => import('./views/Plant3DView'));
 const Linde3DView = lazy(() => import('./views/linde/Linde3DView'));
 
 function AppShell() {
-  const { activeRoute, activeTab, t } = useWorkbench();
+  const { activeRoute, activeTab, activeTumCarbonTab, t } = useWorkbench();
 
   if (activeRoute === 'portal') {
     return <PlantLabPortalView />;
+  }
+
+  if (activeRoute === 'tum-carbon') {
+    return (
+      <div className="workbench-app" data-testid="tum-carbon-workbench">
+        <a className="skip-link" href="#main-content">
+          {t.shell.common.skipToContent}
+        </a>
+        <TumCarbonHeader />
+        <div className="workbench-body">
+          <TumCarbonNav />
+          <main id="main-content" className="workbench-main">
+            <div
+              role="tabpanel"
+              id={`panel-tum-carbon-${activeTumCarbonTab}`}
+              aria-labelledby={`tab-tum-carbon-${activeTumCarbonTab}`}
+              tabIndex={0}
+              className="workbench-tabpanel"
+            >
+              <TumCarbonView />
+            </div>
+          </main>
+        </div>
+      </div>
+    );
   }
 
   if (activeRoute === 'linde') {
