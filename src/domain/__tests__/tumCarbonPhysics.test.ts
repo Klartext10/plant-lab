@@ -87,11 +87,13 @@ describe('TUM Carbon CO₂ Phase Physics, Mass Balance & Routing', () => {
       route: 'tum-carbon',
       tab: 'plant-explorer',
       tumCarbonTab: 'simulator',
+      tumCarbonTeam: null,
     });
     expect(resolveRouteFromLocation('/tum-carbon/thermodynamics', '')).toEqual({
       route: 'tum-carbon',
       tab: 'plant-explorer',
       tumCarbonTab: 'thermodynamics',
+      tumCarbonTeam: null,
     });
   });
 });

@@ -24,19 +24,53 @@ import { LindeComparisonView } from './views/linde/LindeComparisonView';
 import { LindePlantExplorerView } from './views/linde/LindePlantExplorerView';
 import { LindeSimulatorView } from './views/linde/LindeSimulatorView';
 import { LindeThermodynamicsView } from './views/linde/LindeThermodynamicsView';
+import { TumCarbonDepartmentHubView } from './views/tumCarbon/TumCarbonDepartmentHubView';
+import { TumCarbonTeamWorkspaceView } from './views/tumCarbon/TumCarbonTeamWorkspaceView';
 import { TumCarbonView } from './views/tumCarbon/TumCarbonView';
 
 const Plant3DView = lazy(() => import('./views/Plant3DView'));
 const Linde3DView = lazy(() => import('./views/linde/Linde3DView'));
 
 function AppShell() {
-  const { activeRoute, activeTab, activeTumCarbonTab, t } = useWorkbench();
+  const { activeRoute, activeTab, activeTumCarbonTab, activeTumCarbonTeam, t } = useWorkbench();
 
   if (activeRoute === 'portal') {
     return <PlantLabPortalView />;
   }
 
   if (activeRoute === 'tum-carbon') {
+    if (activeTumCarbonTeam === null && activeTumCarbonTab === 'hub') {
+      return (
+        <div className="workbench-app tum-carbon-theme" data-testid="tum-carbon-hub-shell">
+          <a className="skip-link" href="#main-content">
+            {t.shell.common.skipToContent}
+          </a>
+          <TumCarbonHeader />
+          <main id="main-content" className="tc-hub-main">
+            <TumCarbonDepartmentHubView />
+          </main>
+        </div>
+      );
+    }
+
+    if (activeTumCarbonTeam !== null) {
+      return (
+        <div className="workbench-app tum-carbon-theme" data-testid="tum-carbon-workbench">
+          <a className="skip-link" href="#main-content">
+            {t.shell.common.skipToContent}
+          </a>
+          <TumCarbonHeader />
+          <TumCarbonLiveKpiHeader />
+          <div className="workbench-body">
+            <TumCarbonNav />
+            <main id="main-content" className="workbench-main">
+              <TumCarbonTeamWorkspaceView teamId={activeTumCarbonTeam} />
+            </main>
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="workbench-app tum-carbon-theme" data-testid="tum-carbon-workbench">
         <a className="skip-link" href="#main-content">

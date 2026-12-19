@@ -22,9 +22,17 @@ describe('TUM Carbon Foundation UI & Navigation', () => {
     expect(screen.getByTestId('portal-card-tum-carbon')).toBeInTheDocument();
     expect(screen.getByTestId('portal-status-tum-carbon')).toHaveTextContent('Fundament');
 
-    // Navigate from Portal to /tum-carbon
+    // Navigate from Portal to /tum-carbon (Department Hub first)
     fireEvent.click(screen.getByTestId('portal-open-tum-carbon'));
     expect(window.location.pathname).toBe('/tum-carbon');
+    expect(screen.getByTestId('tum-carbon-hub-shell')).toBeInTheDocument();
+    expect(screen.getByTestId('tum-carbon-department-hub')).toBeInTheDocument();
+
+    // Jump to shared workbench overview via Process Team -> overview tab
+    fireEvent.click(screen.getByTestId('tum-carbon-enter-process-team'));
+    expect(window.location.pathname).toBe('/tum-carbon/process-team');
+    fireEvent.click(screen.getByTestId('tum-carbon-nav-overview'));
+    expect(window.location.pathname).toBe('/tum-carbon/overview');
     expect(screen.getByTestId('tum-carbon-workbench')).toBeInTheDocument();
     expect(screen.getByTestId('tum-carbon-disclaimer')).toBeInTheDocument();
 

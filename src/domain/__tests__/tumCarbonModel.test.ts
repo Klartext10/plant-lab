@@ -102,37 +102,62 @@ describe('TUM Carbon foundation domain model & routing', () => {
     }
   });
 
-  it('resolves /tum-carbon routes and preserves exact return shapes for /, /bosch, and /linde', () => {
-    expect(buildTumCarbonTabPath('overview')).toBe('/tum-carbon');
+  it('resolves /tum-carbon hub, team, and tab routes and preserves exact return shapes for /, /bosch, and /linde', () => {
+    expect(buildTumCarbonTabPath('hub')).toBe('/tum-carbon');
+    expect(buildTumCarbonTabPath('overview')).toBe('/tum-carbon/overview');
     expect(buildTumCarbonTabPath('pathway')).toBe('/tum-carbon/pathway');
     expect(buildTumCarbonTabPath('subteams')).toBe('/tum-carbon/subteams');
 
     expect(resolveRouteFromLocation('/tum-carbon', '')).toEqual({
       route: 'tum-carbon',
       tab: 'plant-explorer',
+      tumCarbonTab: 'hub',
+      tumCarbonTeam: null,
+    });
+    expect(resolveRouteFromLocation('/tum-carbon/overview', '')).toEqual({
+      route: 'tum-carbon',
+      tab: 'plant-explorer',
       tumCarbonTab: 'overview',
+      tumCarbonTeam: null,
     });
     expect(resolveRouteFromLocation('/tum-carbon/pathway', '')).toEqual({
       route: 'tum-carbon',
       tab: 'plant-explorer',
       tumCarbonTab: 'pathway',
+      tumCarbonTeam: null,
     });
     expect(resolveRouteFromLocation('/tum-carbon/subteams', '')).toEqual({
       route: 'tum-carbon',
       tab: 'plant-explorer',
       tumCarbonTab: 'subteams',
+      tumCarbonTeam: null,
+    });
+    expect(resolveRouteFromLocation('/tum-carbon/process-team', '')).toEqual({
+      route: 'tum-carbon',
+      tab: 'plant-explorer',
+      tumCarbonTab: 'overview',
+      tumCarbonTeam: 'process-team',
+    });
+    expect(resolveRouteFromLocation('/tum-carbon/unknown-team', '')).toEqual({
+      route: 'tum-carbon',
+      tab: 'plant-explorer',
+      tumCarbonTab: 'hub',
+      tumCarbonTeam: null,
     });
 
     const portalRoute = resolveRouteFromLocation('/', '');
     expect(portalRoute).toEqual({ route: 'portal', tab: 'plant-explorer' });
     expect('tumCarbonTab' in portalRoute).toBe(false);
+    expect('tumCarbonTeam' in portalRoute).toBe(false);
 
     const boschRoute = resolveRouteFromLocation('/bosch/simulator', '');
     expect(boschRoute).toEqual({ route: 'bosch', tab: 'simulator' });
     expect('tumCarbonTab' in boschRoute).toBe(false);
+    expect('tumCarbonTeam' in boschRoute).toBe(false);
 
     const lindeRoute = resolveRouteFromLocation('/linde', '');
     expect(lindeRoute).toEqual({ route: 'linde', tab: 'plant-explorer' });
     expect('tumCarbonTab' in lindeRoute).toBe(false);
+    expect('tumCarbonTeam' in lindeRoute).toBe(false);
   });
 });

@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import type { TumCarbonTabId } from '../domain/tumCarbonModel';
+import type { TumCarbonTeamId } from '../domain/tumCarbonTeams';
 import type { Language, ThemeMode, WorkbenchTabId } from '../domain/types';
 import { de } from '../i18n/de';
 import { en } from '../i18n/en';
@@ -15,12 +16,15 @@ import type { TranslationDictionary } from '../i18n/types';
 import {
   buildBoschTabPath,
   buildLindeTabPath,
+  buildTumCarbonHubPath,
   buildTumCarbonTabPath,
+  buildTumCarbonTeamPath,
   coerceLindeTab,
   resolveInitialTab,
   resolveRouteFromLocation,
   type AppRouteId,
   type LindeTabId,
+  type TumCarbonRouteTabId,
 } from './routing';
 import { LINDE_URL_PARAM_KEYS } from './lindeUrlConfig';
 import { BOSCH_URL_PARAM_KEYS } from './urlConfig';
@@ -104,13 +108,16 @@ function pushAppUrl(targetPath: string): void {
 export interface WorkbenchContextValue {
   activeRoute: AppRouteId;
   activeTab: WorkbenchTabId;
-  activeTumCarbonTab: TumCarbonTabId;
+  activeTumCarbonTab: TumCarbonRouteTabId;
+  activeTumCarbonTeam: TumCarbonTeamId | null;
   setActiveTab: (tab: WorkbenchTabId) => void;
   setActiveTumCarbonTab: (tab: TumCarbonTabId) => void;
   navigateToPortal: () => void;
   navigateToBosch: (tab?: WorkbenchTabId) => void;
   navigateToLinde: (tab?: LindeTabId) => void;
-  navigateToTumCarbon: (tab?: TumCarbonTabId) => void;
+  navigateToTumCarbon: (tab?: TumCarbonRouteTabId) => void;
+  navigateToTumCarbonHub: () => void;
+  navigateToTumCarbonTeam: (teamId: TumCarbonTeamId) => void;
   lang: Language;
   setLang: (lang: Language) => void;
   theme: ThemeMode;
@@ -125,8 +132,11 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
   const [initialResolved] = useState(() => resolveRouteFromLocation());
   const [activeRoute, setActiveRoute] = useState<AppRouteId>(initialResolved.route);
   const [activeTab, setActiveTabState] = useState<WorkbenchTabId>(initialResolved.tab);
-  const [activeTumCarbonTab, setActiveTumCarbonTabState] = useState<TumCarbonTabId>(
-    initialResolved.tumCarbonTab ?? 'overview',
+  const [activeTumCarbonTab, setActiveTumCarbonTabState] = useState<TumCarbonRouteTabId>(
+    initialResolved.tumCarbonTab ?? 'hub',
+  );
+  const [activeTumCarbonTeam, setActiveTumCarbonTeamState] = useState<TumCarbonTeamId | null>(
+    initialResolved.tumCarbonTeam ?? null,
   );
   const [lang, setLang] = useState<Language>(() => resolveInitialLang());
   const [theme, setTheme] = useState<ThemeMode>(() => resolveInitialTheme());
@@ -138,7 +148,8 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
       const resolved = resolveRouteFromLocation();
       setActiveRoute(resolved.route);
       setActiveTabState(resolved.tab);
-      setActiveTumCarbonTabState(resolved.tumCarbonTab ?? 'overview');
+      setActiveTumCarbonTabState(resolved.tumCarbonTab ?? 'hub');
+      setActiveTumCarbonTeamState(resolved.tumCarbonTeam ?? null);
     };
     window.addEventListener('popstate', handlePopState);
     return () => {
@@ -190,6 +201,7 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
 
   const setActiveTumCarbonTab = useCallback((tab: TumCarbonTabId) => {
     setActiveRoute('tum-carbon');
+    setActiveTumCarbonTeamState(null);
     setActiveTumCarbonTabState(tab);
     pushAppUrl(buildTumCarbonTabPath(tab));
   }, []);
@@ -212,8 +224,23 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     pushAppUrl(buildLindeTabPath(nextTab));
   }, []);
 
-  const navigateToTumCarbon = useCallback((tab: TumCarbonTabId = 'overview') => {
+  const navigateToTumCarbonHub = useCallback(() => {
     setActiveRoute('tum-carbon');
+    setActiveTumCarbonTeamState(null);
+    setActiveTumCarbonTabState('hub');
+    pushAppUrl(buildTumCarbonHubPath());
+  }, []);
+
+  const navigateToTumCarbonTeam = useCallback((teamId: TumCarbonTeamId) => {
+    setActiveRoute('tum-carbon');
+    setActiveTumCarbonTeamState(teamId);
+    setActiveTumCarbonTabState('overview');
+    pushAppUrl(buildTumCarbonTeamPath(teamId));
+  }, []);
+
+  const navigateToTumCarbon = useCallback((tab: TumCarbonRouteTabId = 'hub') => {
+    setActiveRoute('tum-carbon');
+    setActiveTumCarbonTeamState(null);
     setActiveTumCarbonTabState(tab);
     pushAppUrl(buildTumCarbonTabPath(tab));
   }, []);
@@ -227,12 +254,15 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
       activeRoute,
       activeTab,
       activeTumCarbonTab,
+      activeTumCarbonTeam,
       setActiveTab,
       setActiveTumCarbonTab,
       navigateToPortal,
       navigateToBosch,
       navigateToLinde,
       navigateToTumCarbon,
+      navigateToTumCarbonHub,
+      navigateToTumCarbonTeam,
       lang,
       setLang,
       theme,
@@ -244,12 +274,15 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
       activeRoute,
       activeTab,
       activeTumCarbonTab,
+      activeTumCarbonTeam,
       setActiveTab,
       setActiveTumCarbonTab,
       navigateToPortal,
       navigateToBosch,
       navigateToLinde,
       navigateToTumCarbon,
+      navigateToTumCarbonHub,
+      navigateToTumCarbonTeam,
       lang,
       theme,
       toggleTheme,

@@ -1,13 +1,16 @@
 import type { TumCarbonTabId } from '../domain/tumCarbonModel';
+import { isTumCarbonTeamId, type TumCarbonTeamId } from '../domain/tumCarbonTeams';
 import type { WorkbenchTabId } from '../domain/types';
 
 export type AppRouteId = 'portal' | 'bosch' | 'linde' | 'tum-carbon';
 export type LindeTabId = Exclude<WorkbenchTabId, 'briefing'>;
+export type TumCarbonRouteTabId = TumCarbonTabId | 'hub';
 
 export interface ResolvedAppRoute {
   route: AppRouteId;
   tab: WorkbenchTabId;
-  tumCarbonTab?: TumCarbonTabId;
+  tumCarbonTab?: TumCarbonRouteTabId;
+  tumCarbonTeam?: TumCarbonTeamId | null;
 }
 
 const BOSCH_TAB_SUBPATHS: Record<WorkbenchTabId, string> = {
@@ -27,8 +30,9 @@ const LINDE_TAB_SUBPATHS: Record<LindeTabId, string> = {
   comparison: '/linde/comparison',
 };
 
-const TUM_CARBON_TAB_SUBPATHS: Record<TumCarbonTabId, string> = {
-  overview: '/tum-carbon',
+const TUM_CARBON_TAB_SUBPATHS: Record<TumCarbonRouteTabId, string> = {
+  hub: '/tum-carbon',
+  overview: '/tum-carbon/overview',
   pathway: '/tum-carbon/pathway',
   simulator: '/tum-carbon/simulator',
   thermodynamics: '/tum-carbon/thermodynamics',
@@ -46,7 +50,15 @@ export function buildLindeTabPath(tab: WorkbenchTabId): string {
   return LINDE_TAB_SUBPATHS[tab];
 }
 
-export function buildTumCarbonTabPath(tab: TumCarbonTabId): string {
+export function buildTumCarbonHubPath(): string {
+  return '/tum-carbon';
+}
+
+export function buildTumCarbonTeamPath(teamId: TumCarbonTeamId): string {
+  return `/tum-carbon/${teamId}`;
+}
+
+export function buildTumCarbonTabPath(tab: TumCarbonRouteTabId): string {
   return TUM_CARBON_TAB_SUBPATHS[tab];
 }
 
@@ -54,7 +66,18 @@ export function coerceLindeTab(tab: WorkbenchTabId): LindeTabId {
   return tab === 'briefing' ? 'plant-explorer' : tab;
 }
 
-export function resolveTumCarbonTab(pathname?: string, search?: string): TumCarbonTabId {
+export function resolveTumCarbonTeam(pathname?: string): TumCarbonTeamId | null {
+  const rawPath = pathname ?? (typeof window !== 'undefined' ? window.location.pathname : '/');
+  const normalizedPath = rawPath.trim().replace(/\/+$/, '').toLowerCase() || '/';
+  if (!normalizedPath.startsWith('/tum-carbon/')) {
+    return null;
+  }
+  const rest = normalizedPath.slice('/tum-carbon/'.length);
+  const firstSegment = rest.split('/')[0];
+  return isTumCarbonTeamId(firstSegment) ? firstSegment : null;
+}
+
+export function resolveTumCarbonTab(pathname?: string, search?: string): TumCarbonRouteTabId {
   const rawPath = pathname ?? (typeof window !== 'undefined' ? window.location.pathname : '/');
   const rawSearch = search ?? (typeof window !== 'undefined' ? window.location.search : '');
 
@@ -62,6 +85,7 @@ export function resolveTumCarbonTab(pathname?: string, search?: string): TumCarb
   const tabParam = new URLSearchParams(rawSearch).get('tab')?.trim().toLowerCase();
 
   if (
+    tabParam === 'hub' ||
     tabParam === 'overview' ||
     tabParam === 'pathway' ||
     tabParam === 'simulator' ||
@@ -69,6 +93,9 @@ export function resolveTumCarbonTab(pathname?: string, search?: string): TumCarb
     tabParam === 'subteams'
   ) {
     return tabParam;
+  }
+  if (normalizedPath === '/tum-carbon/overview') {
+    return 'overview';
   }
   if (normalizedPath === '/tum-carbon/pathway') {
     return 'pathway';
@@ -82,7 +109,10 @@ export function resolveTumCarbonTab(pathname?: string, search?: string): TumCarb
   if (normalizedPath === '/tum-carbon/subteams') {
     return 'subteams';
   }
-  return 'overview';
+  if (resolveTumCarbonTeam(normalizedPath)) {
+    return 'overview';
+  }
+  return 'hub';
 }
 
 export function resolveInitialTab(pathname?: string, search?: string): WorkbenchTabId {
@@ -137,10 +167,12 @@ export function resolveRouteFromLocation(pathname?: string, search?: string): Re
   const tabParam = new URLSearchParams(rawSearch).get('tab')?.trim().toLowerCase();
 
   if (normalizedPath === '/tum-carbon' || normalizedPath.startsWith('/tum-carbon/')) {
+    const team = resolveTumCarbonTeam(normalizedPath);
     return {
       route: 'tum-carbon',
       tab: 'plant-explorer',
-      tumCarbonTab: resolveTumCarbonTab(pathname, search),
+      tumCarbonTab: team ? 'overview' : resolveTumCarbonTab(pathname, search),
+      tumCarbonTeam: team,
     };
   }
 

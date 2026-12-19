@@ -599,4 +599,320 @@ export const tumCarbonEn: TumCarbonTranslations = {
       },
     },
   },
+  hub: {
+    title: 'Choose Your TUM Carbon Team',
+    subtitle:
+      'Selecting a department opens a tailored workspace containing the exact tools, KPIs, P&ID excerpts, and workstreams relevant to your team.',
+    eyebrow: 'TUM Carbon Removal Initiative e.V. · Department Hub',
+    backToPortalLabel: 'Back to Plant Lab',
+    switchTeamLabel: 'Switch team',
+    allTeamsLabel: 'All teams',
+    teamsNavHeading: 'Teams (tumcarbon.com)',
+    sharedToolsHeading: 'Shared Modules',
+    sourceNoteBadge: 'Transparency · Website Source Status',
+    sourceNoteTitle: 'Official Departments from tumcarbon.com — Honest Source Status',
+    sourceNoteBody:
+      'All 6 department names and listed member counts come directly from tumcarbon.com/team; role filters and postings come from tumcarbon.com/join-the-team and /jobs/*. The /technology subpage was not directly accessible during setup; tasks beyond public role descriptions are transparently flagged as website-derived placeholders.',
+    categoryLeadership: 'Leadership & Operations',
+    categoryEngineering: 'Engineering & Development',
+    membersUnit: 'members (tumcarbon.com/team)',
+    rolesLabel: 'Published roles',
+    noRolesListed: 'No open role listed',
+    stagesLabel: 'Process stages',
+    modulesLabel: 'Included tools',
+    enterCta: 'Open team workspace',
+    sourceStatusLabels: {
+      'website-verified': 'Roles & tasks verified',
+      'website-derived-placeholder': 'Tasks derived from website',
+    },
+    moduleLabels: {
+      executiveKpis: 'Executive KPIs',
+      cdrFraming: 'CDR vs. Reduction',
+      scaleHorizons: 'Scale Horizons',
+      summaryExport: 'Briefing Export',
+      technologyPillars: '3 Technology Pillars',
+      sponsorFactsheet: 'Sponsor Fact Sheet',
+      recruitingOverview: 'Recruiting & Onboarding',
+      sorbentControls: 'Sorption Controls',
+      moistureDiagnostics: 'H₂O Co-Adsorption',
+      pidExplorer: 'P&ID Excerpt',
+      interfaceEnvelope: 'Interface Envelopes',
+      processSimulator: 'Balance Simulator',
+      phaseDiagram: 'CO₂ Phase Diagram',
+      dryIceBalance: 'Dry-Ice Balance',
+      repositoryChecklist: 'Repository Checklist',
+      sensorMatrix: 'Measurement & I/O Matrix',
+      controlInterlocks: 'Control Loops & Interlocks',
+      electricalBudget: 'Power Budget (kW)',
+    },
+    sharedStripTitle: 'Shared Plant Lab Tools',
+    sharedStripIntro:
+      'All team workspaces share the same live reference simulation. Open any full-width tool directly at any time:',
+  },
+  departments: {
+    copySummaryLabel: 'Copy summary',
+    copiedLabel: 'Copied',
+    copyFailedLabel: 'Copy failed',
+    placeholderTag: 'Derived placeholder',
+    verifiedTag: 'Verified on tumcarbon.com',
+    sourceLabel: 'Source status',
+    openFullToolLabel: 'Open full view',
+    teams: {
+      'management-board': {
+        subtitle: 'Strategic leadership, 250 ppm CO₂ vision & association governance',
+        summary:
+          'Steers TUM Carbon Removal Initiative e.V. toward the 250 ppm CO₂ long-term target, the TUM demonstrator pilot plant, and responsible CDR communication.',
+        sourceNote:
+          'Department name and 3 listed members come from tumcarbon.com/team; strategic framing from tumcarbon.com/about. Detailed tasks without a separate board job posting are marked as derived placeholders.',
+        tasks: [
+          'Overall steering of the pilot/demonstrator roadmap at TUM',
+          'Framing Carbon Dioxide Removal (CDR) strictly as complement to emission cuts',
+          'Knowledge transfer, responsible technology stewardship, and non-profit goals',
+        ],
+        moduleBadges: ['Executive KPIs', 'CDR vs. Reduction', 'Scale', 'Export'],
+      },
+      'operations-team': {
+        subtitle: 'Fundraising, organization, partners & team building',
+        summary:
+          'Supports operations, fundraising (including Fundraising Officer), supporter outreach, and student recruiting in Munich.',
+        sourceNote:
+          'Department name and 2 listed members come from tumcarbon.com/team; "Operations Team" filter from /join-the-team and public Fundraising Officer posting. Funding and partner figures remain TBD.',
+        tasks: [
+          'Fundraising, sponsor communication, and project financing (amounts: TBD)',
+          'Coordinating recurring meetings and longer-term sub-projects',
+          'Onboarding new TUM students (≥ 8 h/week on site in Munich)',
+        ],
+        moduleBadges: ['3 Pillars', 'Sponsor Sheet', 'Recruiting', 'Export'],
+      },
+      'sorbent-development': {
+        subtitle: 'Sorbent materials, air contact & regeneration behavior',
+        summary:
+          'Focuses on capturing CO₂ directly from ambient air (TC-100 Air Contactor) as well as thermal release and H₂O interaction in regeneration (TC-200).',
+        sourceNote:
+          'Department name and 7 listed members come from tumcarbon.com/team; "Sorbent Engineer" and "Sorbent Developer" roles from /join-the-team. Specific material formulations are not public and stay marked as placeholders.',
+        tasks: [
+          'Selecting and characterizing CO₂ sorbent materials (TBD)',
+          'Evaluating air humidity, H₂O co-adsorption, and capture efficiency in TC-100',
+          'Aligning desorption temperature and thermal energy (kWh_th/kg CO₂) for TC-200',
+        ],
+        moduleBadges: ['Sorption Controls', 'H₂O Diagnostics', 'P&ID TC-100/200'],
+      },
+      'process-team': {
+        subtitle: 'Process design, simulation, CAD, CFD & plant construction',
+        summary:
+          'Develops, simulates, and builds the core processes behind the DAC plant — from CAD components and CFD simulations (Ansys) to process optimization and physical testing.',
+        sourceNote:
+          'Directly verified via tumcarbon.com/team (9 members), /join-the-team (5 open roles), and /jobs/cad.',
+        tasks: [
+          'CAD design and modeling of components for the process setup',
+          'CFD simulations (Ansys) and process optimization for efficiency & safety',
+          'Building, commissioning, and testing physical pilot setups (TC-100 to TC-400)',
+        ],
+        moduleBadges: ['P&ID Explorer', 'Interfaces', 'Balance Simulator'],
+      },
+      'storage-team': {
+        subtitle: 'CO₂ liquefaction, dry-ice capture & long-term storage',
+        summary:
+          'Owns purification, cryogenic deposition as dry ice CO₂(s) (TC-300), and the modular, traceable long-term storage concept (TC-400).',
+        sourceNote:
+          'Department name and 6 listed members come from tumcarbon.com/team; "CO₂ Liquification Engineer" role from /join-the-team and public Food Technician / Meteorologist postings. Detailed parameters remain placeholders.',
+        tasks: [
+          'Thermodynamic design of liquefaction and desublimation below -78.5 °C / 1 bar',
+          'Minimizing sublimation losses and analyzing CO₂ phase transitions',
+          'Modular, deconstructable dry-ice storage and traceability concept',
+        ],
+        moduleBadges: ['CO₂ Phase Diagram', 'Dry-Ice Balance', 'Repository Check'],
+      },
+      'electronics-team': {
+        subtitle: 'Sensing, circuit design & distributed control system',
+        summary:
+          'Builds sensing principles, PCBs (SMD / CNC board mill), electrical infrastructure, and the distributed control system (control theory) for the plant.',
+        sourceNote:
+          'Directly verified via tumcarbon.com/team (5 members), /join-the-team, /jobs/sensor-developer-student, and /jobs/control-theory-student.',
+        tasks: [
+          'Developing sensing principles and circuit boards (SMD, CNC PCB mill)',
+          'Designing a distributed control system (Control Theory)',
+          'Monitoring measurement points, electrical loads, and operating limits',
+        ],
+        moduleBadges: ['P&ID Explorer', 'Sensor Matrix', 'Control Loops', 'Power'],
+      },
+    },
+    managementBoard: {
+      kpisHeading: 'Reference KPIs for Board & Project Steering',
+      annualRemovalLabel: 'Reference Annual Removal',
+      netRemovalEfficiencyLabel: 'Net CDR Efficiency',
+      climateTargetLabel: 'Vision Target (About)',
+      cdrFramingTitle: 'Framing: CDR vs. Emission Reduction',
+      cdrFramingBody:
+        'Per tumcarbon.com/about, Carbon Dioxide Removal serves solely to offset non-preventable residual emissions — it must never replace energy decarbonization or resource efficiency.',
+      cdrPoints: [
+        'First principle: prevent emissions and decarbonize energy supply.',
+        'Second principle: offset non-preventable residual emissions via measurable CDR.',
+        'Long-term website vision: returning toward 250 ppm CO₂ in the atmosphere.',
+      ],
+      horizonsTitle: 'Scale Horizons & Unconfirmed Club Slots',
+      exportTitle: 'Executive Summary (Reference Briefing)',
+      exportIntro:
+        'Compact text block for meetings, funding discussions, or status updates — explicitly flagged as reference data.',
+      exportHeadingLine: 'TUM Carbon · Management Briefing (Reference Model — not confirmed measurements)',
+    },
+    operationsTeam: {
+      pillarsTitle: '3 Technology Pillars (tumcarbon.com)',
+      pillars: [
+        {
+          title: 'Scalability',
+          body: 'Modular path from lab/demonstrator scale toward industrial transfer with improving efficiency at larger scale.',
+        },
+        {
+          title: 'Traceability',
+          body: 'Every tonne of captured CO₂ is intended to be precisely measured, documented, and certified for maximum transparency.',
+        },
+        {
+          title: 'Flexibility',
+          body: 'Dry ice CO₂(s) is transportable and storable; storage units are designed to be modular, deconstructable, and resource-saving.',
+        },
+      ],
+      sponsorTitle: 'Sponsor & Partner Fact Sheet (Live Reference)',
+      sponsorIntro:
+        'Switch between reference scenarios to illustrate orders of magnitude during partner talks. All engineering numbers are calculation placeholders.',
+      presetSwitchLabel: 'Reference scenario',
+      fundingSlotsTitle: 'Open Funding & Project Metrics (TBD)',
+      recruitingTitle: 'Recruiting & Onboarding (tumcarbon.com/join-the-team)',
+      recruitingFacts: [
+        'Location: On site in Munich (TUM campus environment), fluent English expected.',
+        'Minimum commitment listed on website: at least 8 hours per week for continuous involvement.',
+        'Bachelor and master thesis topics are welcomed on inquiry.',
+      ],
+      exportHeadingLine: 'TUM Carbon · Operations & Sponsoring Fact Sheet (Reference Model — funding data TBD)',
+    },
+    sorbentDevelopment: {
+      controlsTitle: 'Sorption & Regeneration Parameters (Live)',
+      controlsIntro:
+        'Adjust ambient air and desorption inputs directly. Changes update the P&ID, balance simulator, and live KPI strip immediately.',
+      diagnosticsTitle: 'H₂O Co-Adsorption & Regeneration Diagnostics',
+      moistureContentLabel: 'Air Moisture Content (H₂O)',
+      airToCo2Label: 'Air-to-CO₂ Mass Ratio',
+      condensateLoadLabel: 'H₂O Condensate (TC-200)',
+      desorptionHeatLabel: 'Regeneration Heat (TC-200)',
+      pidFocusTitle: 'P&ID Excerpt: Air Contactor (TC-100) & Regeneration (TC-200)',
+      pidFocusIntro:
+        'Click TC-100 or TC-200 to inspect the connected streams and design envelopes.',
+      openSimulatorLabel: 'Open full balance simulator',
+    },
+    processTeam: {
+      pidTitle: 'Interactive P&ID Flowsheet (TC-100 to TC-400)',
+      pidIntro:
+        'Complete process pathway for optimization, CAD/CFD interface alignment, and pilot test setup.',
+      envelopeTitle: 'Subsystem Interfaces & Design Envelopes',
+      envelopeIntro:
+        'Overview of temperature, pressure, and mass-flow windows per stage as a starting point for CAD assemblies and Ansys CFD boundary conditions.',
+      colTag: 'Tag',
+      colStage: 'Stage',
+      colTemp: 'T Window (°C)',
+      colPressure: 'p Window (bar)',
+      colFlow: 'Live Mass Flow',
+      colHook: 'CAD / CFD Slot',
+      cadHookNote: 'Geometry & Δp curve TBD',
+      simulatorTitle: 'Process & Balance Simulator (embedded)',
+    },
+    storageTeam: {
+      balanceTitle: 'Dry-Ice Yield & Storage Balance (TC-300 / TC-400)',
+      storedRateLabel: 'Stored CO₂(s)',
+      slipRateLabel: 'CO₂ Recycle Slip',
+      handlingLossLabel: 'Handling Sublimation Loss',
+      cryoPowerLabel: 'Cryo Electrical Demand',
+      checklistTitle: 'Long-Term Storage & Traceability Requirements',
+      checklistItems: [
+        'Operating point below the sublimation line (-78.5 °C at 1 bar) or controlled relative to triple point (5.18 bar).',
+        'Modular, deconstructable, and resource-saving storage units per tumcarbon.com.',
+        'Precise accounting and certification of every stored tonne of CO₂ (traceability).',
+        'Open measurements (TBD): insulation heat ingress, real sublimation rate, target horizon ≥ 100 years.',
+      ],
+      thermoTitle: 'CO₂ Phase Diagram & Desublimation (embedded)',
+    },
+    electronicsTeam: {
+      pidTitle: 'P&ID Measurement Overview (TC-100 to TC-400)',
+      pidIntro:
+        'Select any process stage on the flowsheet to highlight its relevant sensor and control signals.',
+      sensorTableTitle: 'Measurement Point & I/O Matrix (Reference Model)',
+      sensorTableIntro:
+        'Proposed distributed measurement points aligned with /jobs/sensor-developer-student and /jobs/control-theory-student. Live values come from the active reference simulation.',
+      colTag: 'Point',
+      colStage: 'Stage',
+      colSignal: 'Variable',
+      colLiveValue: 'Live Reference',
+      colPrinciple: 'Typical Principle',
+      colRole: 'Control / Safety Role',
+      interlocksTitle: 'Distributed Control Loops & Safety Interlocks',
+      interlockOk: 'Within reference window',
+      interlockWarn: 'Check limit',
+      interlockFanLabel: 'Airflow Control (TC-100 Blower)',
+      interlockRegenLabel: 'Desorption Temperature Loop (TC-200)',
+      interlockCryoLabel: 'Phase Safety Check (CO₂(s) vs. Gas/Liquid)',
+      interlockGridLabel: 'Net-CO₂ Gate (Grid Carbon Intensity)',
+      electricalTitle: 'Electrical Power Budget (Reference)',
+      blowerLabel: 'Blower / Air Contact',
+      cryoLabel: 'Cryo Cooling / Liquefaction',
+      bopLabel: 'Controls & Balance of Plant (BoP)',
+      totalElecLabel: 'Total Electrical Power',
+      sensors: [
+        {
+          tag: 'AI-101',
+          stage: 'TC-100',
+          signal: 'Ambient CO₂ Concentration',
+          principle: 'NDIR CO₂ sensor (reference)',
+          role: 'Feedforward input for airflow & balance',
+        },
+        {
+          tag: 'TI/MI-102',
+          stage: 'TC-100',
+          signal: 'Air Temperature & Rel. Humidity',
+          principle: 'Capacitive RH/T sensor',
+          role: 'Dew-point & H₂O co-adsorption tracking',
+        },
+        {
+          tag: 'FI-103',
+          stage: 'TC-100',
+          signal: 'Air Volumetric Flow',
+          principle: 'Differential pressure / anemometer',
+          role: 'PID blower speed control',
+        },
+        {
+          tag: 'TI-201',
+          stage: 'TC-200',
+          signal: 'Regeneration Temperature',
+          principle: 'PT100 / thermocouple',
+          role: 'Temperature loop & overheat guard',
+        },
+        {
+          tag: 'FI-202',
+          stage: 'TC-200',
+          signal: 'H₂O Condensate Flow',
+          principle: 'Flow meter / load cell',
+          role: 'Drying verification upstream of TC-300',
+        },
+        {
+          tag: 'TI-301',
+          stage: 'TC-300',
+          signal: 'Cryo Temperature',
+          principle: 'Cryo PT100 / Type K',
+          role: 'Sublimation monitor (-78.5 °C)',
+        },
+        {
+          tag: 'PI-302',
+          stage: 'TC-300',
+          signal: 'Deposition Pressure',
+          principle: 'Absolute pressure transmitter',
+          role: 'Triple-point guard (5.18 bar)',
+        },
+        {
+          tag: 'WI-401',
+          stage: 'TC-400',
+          signal: 'Stored CO₂(s) Mass',
+          principle: 'Load cell / batch logger',
+          role: 'Traceability record & loss alarm',
+        },
+      ],
+    },
+  },
 };

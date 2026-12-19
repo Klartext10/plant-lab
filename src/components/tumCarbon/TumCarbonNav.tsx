@@ -2,10 +2,17 @@ import { useRef, type KeyboardEvent } from 'react';
 import {
   ArrowLeft,
   Compass,
+  Cpu,
+  FlaskConical,
+  LayoutGrid,
   Layers3,
+  ShieldCheck,
   SlidersHorizontal,
+  Snowflake,
   ThermometerSnowflake,
   Users,
+  Workflow,
+  Briefcase,
 } from 'lucide-react';
 import { useTumCarbon } from '../../context/TumCarbonContext';
 import {
@@ -13,6 +20,7 @@ import {
   TUM_CARBON_TAB_ORDER,
   type TumCarbonTabId,
 } from '../../domain/tumCarbonModel';
+import { TUM_CARBON_TEAMS, type TumCarbonTeamId } from '../../domain/tumCarbonTeams';
 import { formatInteger, formatMassFlowKgH } from '../../i18n/formatters';
 import { useWorkbench } from '../../state/WorkbenchContext';
 import { ChemText } from '../common/ChemText';
@@ -36,11 +44,38 @@ function TumCarbonTabIcon({ id }: { id: TumCarbonTabId }) {
   }
 }
 
+function TumCarbonTeamNavIcon({ id }: { id: TumCarbonTeamId }) {
+  switch (id) {
+    case 'management-board':
+      return <ShieldCheck size={16} aria-hidden="true" />;
+    case 'operations-team':
+      return <Briefcase size={16} aria-hidden="true" />;
+    case 'sorbent-development':
+      return <FlaskConical size={16} aria-hidden="true" />;
+    case 'process-team':
+      return <Workflow size={16} aria-hidden="true" />;
+    case 'storage-team':
+      return <Snowflake size={16} aria-hidden="true" />;
+    case 'electronics-team':
+      return <Cpu size={16} aria-hidden="true" />;
+  }
+}
+
 export function TumCarbonNav() {
-  const { activeTumCarbonTab, setActiveTumCarbonTab, navigateToPortal, lang, t } = useWorkbench();
+  const {
+    activeTumCarbonTab,
+    activeTumCarbonTeam,
+    setActiveTumCarbonTab,
+    navigateToTumCarbonHub,
+    navigateToTumCarbonTeam,
+    navigateToPortal,
+    lang,
+    t,
+  } = useWorkbench();
   const { output } = useTumCarbon();
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const navCopy = t.tumCarbon.nav;
+  const hubCopy = t.tumCarbon.hub;
 
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     let nextIndex: number | null = null;
@@ -78,39 +113,78 @@ export function TumCarbonNav() {
         <span>{t.shell.nav.backToPortal}</span>
       </a>
 
-      <div role="tablist" aria-label={navCopy.ariaLabel} className="workbench-nav__list">
-        {TUM_CARBON_TAB_ORDER.map((id, index) => {
-          const isActive = activeTumCarbonTab === id;
-          const tabCopy = navCopy.tabs[id];
-          return (
-            <button
-              key={id}
-              ref={(el) => {
-                tabRefs.current[index] = el;
-              }}
-              type="button"
-              role="tab"
-              id={`tab-tum-carbon-${id}`}
-              aria-selected={isActive}
-              aria-controls={`panel-tum-carbon-${id}`}
-              tabIndex={isActive ? 0 : -1}
-              data-testid={`tum-carbon-nav-${id}`}
-              className="workbench-nav__tab"
-              onClick={() => setActiveTumCarbonTab(id)}
-              onKeyDown={(e) => handleKeyDown(e, index)}
-            >
-              <TumCarbonTabIcon id={id} />
-              <span className="workbench-nav__tab-text">
-                <span className="workbench-nav__tab-label">
-                  <ChemText text={tabCopy.label} />
+      <button
+        type="button"
+        data-testid="tum-carbon-nav-hub"
+        className="tc-nav-hub-btn"
+        onClick={navigateToTumCarbonHub}
+      >
+        <LayoutGrid size={15} aria-hidden="true" />
+        <span>{hubCopy.allTeamsLabel}</span>
+      </button>
+
+      <div className="tc-nav-section">
+        <h2 className="tc-nav-section__title">{hubCopy.teamsNavHeading}</h2>
+        <div className="tc-nav-team-list" role="list">
+          {TUM_CARBON_TEAMS.map((team) => {
+            const isSelected = activeTumCarbonTeam === team.id;
+            return (
+              <button
+                key={team.id}
+                type="button"
+                role="listitem"
+                data-testid={`tum-carbon-nav-team-${team.id}`}
+                aria-current={isSelected ? 'page' : undefined}
+                className={`tc-nav-team-btn${isSelected ? ' is-active' : ''}`}
+                onClick={() => navigateToTumCarbonTeam(team.id)}
+              >
+                <span className="tc-nav-team-btn__icon">
+                  <TumCarbonTeamNavIcon id={team.id} />
                 </span>
-                <span className="workbench-nav__tab-desc">
-                  <ChemText text={tabCopy.description} />
+                <span className="tc-nav-team-btn__label">{team.officialName}</span>
+                <span className="tc-nav-team-btn__count mono">{team.listedMembersOnWebsite}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="tc-nav-section">
+        <h2 className="tc-nav-section__title">{hubCopy.sharedToolsHeading}</h2>
+        <div role="tablist" aria-label={navCopy.ariaLabel} className="workbench-nav__list">
+          {TUM_CARBON_TAB_ORDER.map((id, index) => {
+            const isActive = activeTumCarbonTeam === null && activeTumCarbonTab === id;
+            const tabCopy = navCopy.tabs[id];
+            return (
+              <button
+                key={id}
+                ref={(el) => {
+                  tabRefs.current[index] = el;
+                }}
+                type="button"
+                role="tab"
+                id={`tab-tum-carbon-${id}`}
+                aria-selected={isActive}
+                aria-controls={`panel-tum-carbon-${id}`}
+                tabIndex={isActive || (activeTumCarbonTeam !== null && index === 0) ? 0 : -1}
+                data-testid={`tum-carbon-nav-${id}`}
+                className="workbench-nav__tab"
+                onClick={() => setActiveTumCarbonTab(id)}
+                onKeyDown={(e) => handleKeyDown(e, index)}
+              >
+                <TumCarbonTabIcon id={id} />
+                <span className="workbench-nav__tab-text">
+                  <span className="workbench-nav__tab-label">
+                    <ChemText text={tabCopy.label} />
+                  </span>
+                  <span className="workbench-nav__tab-desc">
+                    <ChemText text={tabCopy.description} />
+                  </span>
                 </span>
-              </span>
-            </button>
-          );
-        })}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <div className="workbench-nav__summary">
@@ -135,7 +209,7 @@ export function TumCarbonNav() {
           <div className="workbench-nav__summary-row">
             <dt>{navCopy.subteamsCountLabel}</dt>
             <dd className="mono tabular-nums">
-              {formatInteger(TUM_CARBON_REFERENCE_MODEL.subteams.length, lang)}
+              {formatInteger(TUM_CARBON_TEAMS.length, lang)}
             </dd>
           </div>
           <div className="workbench-nav__summary-row">

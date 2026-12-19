@@ -451,7 +451,7 @@ export function PlantLabPortalView() {
                   type="button"
                   data-testid="portal-open-tum-carbon"
                   className="btn btn--primary portal-card__cta"
-                  onClick={() => navigateToTumCarbon('overview')}
+                  onClick={() => navigateToTumCarbon('hub')}
                 >
                   <span>
                     <ChemText text={tumCarbonPortal.ctaLabel} />

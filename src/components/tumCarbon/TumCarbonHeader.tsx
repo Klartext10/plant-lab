@@ -1,14 +1,28 @@
 import { useRef, type KeyboardEvent } from 'react';
-import { Moon, Sun } from 'lucide-react';
+import { ArrowLeft, Moon, Sun, Users } from 'lucide-react';
+import { getTumCarbonTeamById } from '../../domain/tumCarbonTeams';
 import { useWorkbench } from '../../state/WorkbenchContext';
 import { ChemText } from '../common/ChemText';
 
 export function TumCarbonHeader() {
-  const { lang, setLang, theme, toggleTheme, t } = useWorkbench();
+  const {
+    activeTumCarbonTeam,
+    activeTumCarbonTab,
+    navigateToTumCarbonHub,
+    navigateToPortal,
+    lang,
+    setLang,
+    theme,
+    toggleTheme,
+    t,
+  } = useWorkbench();
   const deButtonRef = useRef<HTMLButtonElement | null>(null);
   const enButtonRef = useRef<HTMLButtonElement | null>(null);
 
   const brandCopy = t.tumCarbon.brand;
+  const hubCopy = t.tumCarbon.hub;
+  const activeTeamDef = activeTumCarbonTeam ? getTumCarbonTeamById(activeTumCarbonTeam) : null;
+  const isHubView = activeTumCarbonTeam === null && activeTumCarbonTab === 'hub';
 
   const handleLangKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (
@@ -67,10 +81,42 @@ export function TumCarbonHeader() {
               <ChemText text={brandCopy.subtitle} />
             </span>
           </div>
-          <span className="reference-badge">{brandCopy.referenceBadge}</span>
+          {activeTeamDef ? (
+            <span className="tc-header-team-badge" data-testid="tum-carbon-active-team-badge">
+              <span className="mono">{activeTeamDef.code}</span>
+              <span>{activeTeamDef.officialName}</span>
+            </span>
+          ) : (
+            <span className="reference-badge">{brandCopy.referenceBadge}</span>
+          )}
         </div>
 
         <div className="workbench-header__controls">
+          {isHubView ? (
+            <a
+              href="/"
+              className="btn tc-header-action"
+              data-testid="hub-header-back-portal"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateToPortal();
+              }}
+            >
+              <ArrowLeft size={15} aria-hidden="true" />
+              <span>{hubCopy.backToPortalLabel}</span>
+            </a>
+          ) : (
+            <button
+              type="button"
+              className="btn tc-header-action tc-header-action--primary"
+              data-testid="tum-carbon-switch-team"
+              onClick={navigateToTumCarbonHub}
+            >
+              <Users size={15} aria-hidden="true" />
+              <span>{hubCopy.switchTeamLabel}</span>
+            </button>
+          )}
+
           <div
             className="segmented-group"
             role="radiogroup"

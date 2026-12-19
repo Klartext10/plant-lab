@@ -8,6 +8,10 @@ import type {
   TumCarbonTabId,
 } from '../domain/tumCarbonModel';
 import type {
+  TumCarbonTeamId,
+  TumCarbonTeamSourceStatus,
+} from '../domain/tumCarbonTeams';
+import type {
   TumCarbonCo2PhaseRegime,
   TumCarbonGridPresetId,
   TumCarbonPresetId,
@@ -310,5 +314,214 @@ export interface TumCarbonTranslations {
         placeholderItems: readonly string[];
       }
     >;
+  };
+  hub: {
+    title: string;
+    subtitle: string;
+    eyebrow: string;
+    backToPortalLabel: string;
+    switchTeamLabel: string;
+    allTeamsLabel: string;
+    teamsNavHeading: string;
+    sharedToolsHeading: string;
+    sourceNoteBadge: string;
+    sourceNoteTitle: string;
+    sourceNoteBody: string;
+    categoryLeadership: string;
+    categoryEngineering: string;
+    membersUnit: string;
+    rolesLabel: string;
+    noRolesListed: string;
+    stagesLabel: string;
+    modulesLabel: string;
+    enterCta: string;
+    sourceStatusLabels: Record<TumCarbonTeamSourceStatus, string>;
+    moduleLabels: {
+      executiveKpis: string;
+      cdrFraming: string;
+      scaleHorizons: string;
+      summaryExport: string;
+      technologyPillars: string;
+      sponsorFactsheet: string;
+      recruitingOverview: string;
+      sorbentControls: string;
+      moistureDiagnostics: string;
+      pidExplorer: string;
+      interfaceEnvelope: string;
+      processSimulator: string;
+      phaseDiagram: string;
+      dryIceBalance: string;
+      repositoryChecklist: string;
+      sensorMatrix: string;
+      controlInterlocks: string;
+      electricalBudget: string;
+    };
+    sharedStripTitle: string;
+    sharedStripIntro: string;
+  };
+  departments: {
+    copySummaryLabel: string;
+    copiedLabel: string;
+    copyFailedLabel: string;
+    placeholderTag: string;
+    verifiedTag: string;
+    sourceLabel: string;
+    openFullToolLabel: string;
+    teams: Record<
+      TumCarbonTeamId,
+      {
+        subtitle: string;
+        summary: string;
+        sourceNote: string;
+        tasks: readonly string[];
+        moduleBadges: readonly string[];
+      }
+    >;
+    managementBoard: {
+      kpisHeading: string;
+      annualRemovalLabel: string;
+      netRemovalEfficiencyLabel: string;
+      climateTargetLabel: string;
+      cdrFramingTitle: string;
+      cdrFramingBody: string;
+      cdrPoints: readonly [string, string, string];
+      horizonsTitle: string;
+      exportTitle: string;
+      exportIntro: string;
+      exportHeadingLine: string;
+    };
+    operationsTeam: {
+      pillarsTitle: string;
+      pillars: readonly [
+        { title: string; body: string },
+        { title: string; body: string },
+        { title: string; body: string },
+      ];
+      sponsorTitle: string;
+      sponsorIntro: string;
+      presetSwitchLabel: string;
+      fundingSlotsTitle: string;
+      recruitingTitle: string;
+      recruitingFacts: readonly [string, string, string];
+      exportHeadingLine: string;
+    };
+    sorbentDevelopment: {
+      controlsTitle: string;
+      controlsIntro: string;
+      diagnosticsTitle: string;
+      moistureContentLabel: string;
+      airToCo2Label: string;
+      condensateLoadLabel: string;
+      desorptionHeatLabel: string;
+      pidFocusTitle: string;
+      pidFocusIntro: string;
+      openSimulatorLabel: string;
+    };
+    processTeam: {
+      pidTitle: string;
+      pidIntro: string;
+      envelopeTitle: string;
+      envelopeIntro: string;
+      colTag: string;
+      colStage: string;
+      colTemp: string;
+      colPressure: string;
+      colFlow: string;
+      colHook: string;
+      cadHookNote: string;
+      simulatorTitle: string;
+    };
+    storageTeam: {
+      balanceTitle: string;
+      storedRateLabel: string;
+      slipRateLabel: string;
+      handlingLossLabel: string;
+      cryoPowerLabel: string;
+      checklistTitle: string;
+      checklistItems: readonly [string, string, string, string];
+      thermoTitle: string;
+    };
+    electronicsTeam: {
+      pidTitle: string;
+      pidIntro: string;
+      sensorTableTitle: string;
+      sensorTableIntro: string;
+      colTag: string;
+      colStage: string;
+      colSignal: string;
+      colLiveValue: string;
+      colPrinciple: string;
+      colRole: string;
+      interlocksTitle: string;
+      interlockOk: string;
+      interlockWarn: string;
+      interlockFanLabel: string;
+      interlockRegenLabel: string;
+      interlockCryoLabel: string;
+      interlockGridLabel: string;
+      electricalTitle: string;
+      blowerLabel: string;
+      cryoLabel: string;
+      bopLabel: string;
+      totalElecLabel: string;
+      sensors: readonly [
+        {
+          tag: string;
+          stage: 'TC-100' | 'TC-200' | 'TC-300' | 'TC-400';
+          signal: string;
+          principle: string;
+          role: string;
+        },
+        {
+          tag: string;
+          stage: 'TC-100' | 'TC-200' | 'TC-300' | 'TC-400';
+          signal: string;
+          principle: string;
+          role: string;
+        },
+        {
+          tag: string;
+          stage: 'TC-100' | 'TC-200' | 'TC-300' | 'TC-400';
+          signal: string;
+          principle: string;
+          role: string;
+        },
+        {
+          tag: string;
+          stage: 'TC-100' | 'TC-200' | 'TC-300' | 'TC-400';
+          signal: string;
+          principle: string;
+          role: string;
+        },
+        {
+          tag: string;
+          stage: 'TC-100' | 'TC-200' | 'TC-300' | 'TC-400';
+          signal: string;
+          principle: string;
+          role: string;
+        },
+        {
+          tag: string;
+          stage: 'TC-100' | 'TC-200' | 'TC-300' | 'TC-400';
+          signal: string;
+          principle: string;
+          role: string;
+        },
+        {
+          tag: string;
+          stage: 'TC-100' | 'TC-200' | 'TC-300' | 'TC-400';
+          signal: string;
+          principle: string;
+          role: string;
+        },
+        {
+          tag: string;
+          stage: 'TC-100' | 'TC-200' | 'TC-300' | 'TC-400';
+          signal: string;
+          principle: string;
+          role: string;
+        },
+      ];
+    };
   };
 }
